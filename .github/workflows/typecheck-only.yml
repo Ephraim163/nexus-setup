@@ -1,4 +1,4 @@
-name: Typecheck (fallback)
+name: Typecheck + Typegen (fallback)
 
 on:
   pull_request:
@@ -29,3 +29,33 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+  typegen:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    if: ${{ secrets.SUPABASE_ACCESS_TOKEN && secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+
+      - name: Ensure output directory
+        run: mkdir -p src/lib
+
+      - name: Generate Supabase types
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          supabase gen types typescript \
+            --project-id "$SUPABASE_PROJECT_ID" \
+            --schema public > src/lib/database.types.ts
+
+      - name: Upload generated types
+        if: ${{ always() && hashFiles('src/lib/database.types.ts') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: database.types.ts
+          path: src/lib/database.types.ts
