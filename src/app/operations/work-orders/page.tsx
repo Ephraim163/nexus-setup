@@ -33,7 +33,30 @@ export default function WorkOrdersPage() {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10; // Load only 10 records initially
 
-  const supabase = createSupabaseClient();
+  // Create Supabase client lazily after env validation
+  const [supabaseError, setSupabaseError] = useState<string | null>(null);
+  const [isSupabaseReady, setIsSupabaseReady] = useState(false);
+  const [supabaseClient, setSupabaseClient] = useState<ReturnType<typeof createSupabaseClient> | null>(null);
+
+  useEffect(() => {
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const isValidUrl = typeof url === 'string' && url.startsWith('http') && url.includes('.supabase.co');
+      const isLikelyJwt = typeof key === 'string' && key.split('.').length >= 2;
+      if (!isValidUrl || !isLikelyJwt) {
+        setSupabaseError('Supabase is not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.');
+        setIsSupabaseReady(false);
+        return;
+      }
+      const client = createSupabaseClient();
+      setSupabaseClient(client);
+      setIsSupabaseReady(true);
+    } catch (err) {
+      setSupabaseError(err instanceof Error ? err.message : 'Failed to initialize Supabase');
+      setIsSupabaseReady(false);
+    }
+  }, []);
 
   const fetchWorkOrders = useCallback(async (isLoadMore = false) => {
     try {
@@ -45,7 +68,14 @@ export default function WorkOrdersPage() {
       setIsSearching(true);
 
       // First, let's try a simple count to see if we can access the table
-      const { count, error: countError } = await supabase
+      if (!isSupabaseReady || !supabaseClient) {
+        setError(supabaseError || 'Supabase not ready');
+        setLoading(false);
+        setIsSearching(false);
+        return;
+      }
+
+      const { count, error: countError } = await supabaseClient
         .from('work_orders')
         .select('*', { count: 'exact', head: true });
 
@@ -58,7 +88,7 @@ export default function WorkOrdersPage() {
         return;
       }
 
-      let query = supabase
+      let query = supabaseClient
         .from('work_orders')
         .select('*') // Simplified to select all existing fields
         .order('created_at', { ascending: false })
@@ -119,7 +149,7 @@ export default function WorkOrdersPage() {
       setLoading(false);
       setIsSearching(false);
     }
-  }, [filterStatus, page, searchTerm, supabase]); // Added supabase to dependencies
+  }, [filterStatus, page, searchTerm, isSupabaseReady, supabaseClient, supabaseError]);
 
   useEffect(() => {
     fetchWorkOrders();
@@ -138,7 +168,11 @@ export default function WorkOrdersPage() {
 
   const updateWorkOrderStatus = async (id: string, newStatus: string) => {
     try {
-      const { error } = await supabase
+      if (!isSupabaseReady || !supabaseClient) {
+        setError('Supabase not ready');
+        return;
+      }
+      const { error } = await supabaseClient
         .from('work_orders')
         .update({ status: newStatus })
         .eq('id', id);
@@ -183,6 +217,18 @@ export default function WorkOrdersPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (!isSupabaseReady && supabaseError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="bg-white border rounded-lg p-6 max-w-lg w-full text-center">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Supabase not configured</h2>
+          <p className="text-gray-600 mb-4">{supabaseError}</p>
+          <p className="text-gray-600">Update your <code>.env.local</code> and restart the dev server.</p>
+        </div>
       </div>
     );
   }

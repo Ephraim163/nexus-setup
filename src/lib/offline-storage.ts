@@ -9,8 +9,8 @@ export class OfflineStorage {
     return OfflineStorage.instance
   }
   
-  async init() {
-    return new Promise((resolve, reject) => {
+  async init(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       const request = indexedDB.open('NexusOfflineDB', 1)
       
       request.onerror = () => reject(request.error)
@@ -29,18 +29,28 @@ export class OfflineStorage {
     })
   }
   
-  async storeData(storeName: string, data: any[]) {
+  async storeData<T extends Record<string, unknown>>(storeName: string, data: T[]) {
     if (!this.db) return
     
-    const transaction = this.db.transaction([storeName], 'readwrite')
-    const store = transaction.objectStore(storeName)
-    
-    for (const item of data) {
-      await store.put(item)
-    }
+    await new Promise<void>((resolve, reject) => {
+      const transaction = this.db!.transaction([storeName], 'readwrite')
+      const store = transaction.objectStore(storeName)
+      
+      try {
+        for (const item of data) {
+          store.put(item)
+        }
+      } catch (err) {
+        reject(err)
+        return
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
   }
   
-  async getData(storeName: string): Promise<any[]> {
+  async getData<T = unknown>(storeName: string): Promise<T[]> {
     if (!this.db) return []
     
     return new Promise((resolve, reject) => {
@@ -56,12 +66,16 @@ export class OfflineStorage {
   async clearData(storeName: string) {
     if (!this.db) return
     
-    const transaction = this.db.transaction([storeName], 'readwrite')
-    const store = transaction.objectStore(storeName)
-    await store.clear()
+    await new Promise<void>((resolve, reject) => {
+      const transaction = this.db!.transaction([storeName], 'readwrite')
+      const store = transaction.objectStore(storeName)
+      const request = store.clear()
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
   }
   
-  async addToSyncQueue(action: string, data: any) {
+  async addToSyncQueue(action: string, data: Record<string, unknown>) {
     if (!this.db) return
     
     const syncItem = {
@@ -71,37 +85,52 @@ export class OfflineStorage {
       retryCount: 0
     }
     
-    const transaction = this.db.transaction(['syncQueue'], 'readwrite')
-    const store = transaction.objectStore('syncQueue')
-    await store.add(syncItem)
+    await new Promise<void>((resolve, reject) => {
+      const transaction = this.db!.transaction(['syncQueue'], 'readwrite')
+      const store = transaction.objectStore('syncQueue')
+      const request = store.add(syncItem)
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
   }
   
-  async getSyncQueue(): Promise<any[]> {
-    return this.getData('syncQueue')
+  async getSyncQueue<T = { id?: number, action: string, data: Record<string, unknown>, timestamp: number, retryCount: number }>(): Promise<T[]> {
+    return this.getData<T>('syncQueue')
   }
   
   async removeFromSyncQueue(id: number) {
     if (!this.db) return
     
-    const transaction = this.db.transaction(['syncQueue'], 'readwrite')
-    const store = transaction.objectStore('syncQueue')
-    await store.delete(id)
+    await new Promise<void>((resolve, reject) => {
+      const transaction = this.db!.transaction(['syncQueue'], 'readwrite')
+      const store = transaction.objectStore('syncQueue')
+      const request = store.delete(id)
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
   }
   
   async updateRetryCount(id: number, retryCount: number) {
     if (!this.db) return
     
-    const transaction = this.db.transaction(['syncQueue'], 'readwrite')
-    const store = transaction.objectStore('syncQueue')
-    const request = store.get(id)
-    
-    request.onsuccess = () => {
-      const item = request.result
-      if (item) {
-        item.retryCount = retryCount
-        store.put(item)
+    await new Promise<void>((resolve, reject) => {
+      const transaction = this.db!.transaction(['syncQueue'], 'readwrite')
+      const store = transaction.objectStore('syncQueue')
+      const request = store.get(id)
+      
+      request.onsuccess = () => {
+        const item = request.result
+        if (item) {
+          item.retryCount = retryCount
+          const putReq = store.put(item)
+          putReq.onsuccess = () => resolve()
+          putReq.onerror = () => reject(putReq.error)
+        } else {
+          resolve()
+        }
       }
-    }
+      request.onerror = () => reject(request.error)
+    })
   }
 }
 

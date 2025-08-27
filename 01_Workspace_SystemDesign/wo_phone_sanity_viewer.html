@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CloudHangar — Sanity Table</title>
+</head>
+<body style="font-family:system-ui;margin:16px;">
+  <h2>wo_phone_sanity — viewer</h2>
+
+  <div id="status" style="opacity:.75;margin-bottom:8px;">Loading…</div>
+  <button id="add" style="margin-bottom:12px;">Add “Phone seed OK”</button>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead><tr><th>created_at</th><th>title</th><th>id</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // TODO: set your envs (public)
+    const SUPABASE_URL = window.localStorage.getItem('SUPABASE_URL') || 'https://YOUR-PROJECT.supabase.co';
+    const SUPABASE_ANON_KEY = window.localStorage.getItem('SUPABASE_ANON_KEY') || 'YOUR_ANON_KEY';
+    const orgId = window.localStorage.getItem('ORG_ID') || null; // optional for insert if RLS requires
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function listRows() {
+      document.getElementById('status').textContent = 'Loading…';
+      const { data, error } = await client
+        .from('wo_phone_sanity')
+        .select('id, title, created_at')
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (error) {
+        document.getElementById('status').textContent = 'Error: ' + error.message;
+        return;
+      }
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+      for (const r of data) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${new Date(r.created_at).toLocaleString()}</td><td>${r.title}</td><td>${r.id}</td>`;
+        tbody.appendChild(tr);
+      }
+      document.getElementById('status').textContent = `Loaded ${data.length} rows`;
+    }
+
+    async function addRow() {
+      const title = 'Phone seed OK';
+      // If your RLS requires org matching, store ORG_ID in localStorage first.
+      const payload = orgId ? { title, org_id: orgId } : { title };
+      const { error } = await client.from('wo_phone_sanity').insert(payload);
+      if (error) alert('Insert failed: ' + error.message);
+      await listRows();
+    }
+
+    document.getElementById('add').onclick = addRow;
+    listRows();
+  </script>
+</body>
+</html>

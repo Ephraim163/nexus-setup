@@ -3,15 +3,20 @@
 
 import { useState, useEffect } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
+import { toLabel, toNumber } from '@/lib/safe'; // TR-20250827-009
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+
+interface ChartConfig {
+  [key: string]: string | number | boolean
+}
 
 interface ChartData {
   id: string;
   type: 'LINE' | 'BAR' | 'PIE' | 'AREA' | 'SCATTER' | 'GAUGE';
   title: string;
   dataSource: string;
-  config: any;
+  config: ChartConfig;
   refreshInterval: number;
   lastUpdated: string;
 }
@@ -20,7 +25,7 @@ interface Dashboard {
   id: string;
   name: string;
   description: string;
-  layout: any[];
+  layout: { [key: string]: unknown }[];
   isPublic: boolean;
   createdBy: string;
   createdAt: string;
@@ -30,8 +35,15 @@ interface Widget {
   id: string;
   type: 'CHART' | 'METRIC' | 'TABLE' | 'ALERT' | 'PROGRESS';
   title: string;
-  data: any;
-  config: any;
+  data: {
+    value?: number | string;
+    change?: string;
+    trend?: string;
+    percentage?: number;
+    current?: number | string;
+    target?: number | string;
+  };
+  config: Record<string, unknown>;
   position: { x: number; y: number; width: number; height: number };
 }
 
@@ -321,7 +333,7 @@ export default function VisualizationPage() {
                       <div className="flex items-center space-x-2">
                         <span className="text-2xl">{getChartIcon(chart.type)}</span>
                         <div>
-                          <h4 className="font-medium text-gray-900">{chart.title}</h4>
+                          <h4 className="font-medium text-gray-900">{toLabel(chart.title)}</h4>
                           <p className="text-sm text-gray-500">{chart.dataSource}</p>
                         </div>
                       </div>
@@ -371,7 +383,7 @@ export default function VisualizationPage() {
                       <div className="flex items-center space-x-2">
                         <span className="text-2xl">{getWidgetIcon(widget.type)}</span>
                         <div>
-                          <h4 className="font-medium text-gray-900">{widget.title}</h4>
+                          <h4 className="font-medium text-gray-900">{toLabel(widget.title)}</h4>
                           <p className="text-sm text-gray-500">{widget.type}</p>
                         </div>
                       </div>
@@ -379,10 +391,10 @@ export default function VisualizationPage() {
                     
                     {widget.type === 'METRIC' && (
                       <div className="space-y-2 mb-4">
-                        <div className="text-2xl font-bold text-gray-900">{widget.data.value}</div>
+                        <div className="text-2xl font-bold text-gray-900">{toLabel(widget.data.value)}</div>
                         <div className="flex items-center space-x-2">
-                          <span className={`text-sm ${getTrendColor(widget.data.trend)}`}>
-                            {getTrendIcon(widget.data.trend)} {widget.data.change}
+                          <span className={`text-sm ${getTrendColor(widget.data.trend || 'unknown')}`}>
+                            {getTrendIcon(widget.data.trend || 'unknown')} {toLabel(widget.data.change)}
                           </span>
                         </div>
                       </div>

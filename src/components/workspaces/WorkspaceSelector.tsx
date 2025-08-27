@@ -128,7 +128,17 @@ export default function WorkspaceSelector({ userRole }: WorkspaceSelectorProps) 
     }
   }
 
-  const handleWorkspaceSelect = (workspace: any) => {
+  const handleWorkspaceSelect = (
+    workspace: {
+      id: string
+      name: string
+      description: string
+      icon: string
+      color: string
+      route: string
+      roles: string[]
+    }
+  ) => {
     router.push(workspace.route)
   }
 

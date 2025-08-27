@@ -1,0 +1,28 @@
+name: Supabase Typegen (manual)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  typegen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Generate types (requires SUPABASE_REF secret)
+        env:
+          SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
+        run: |
+          npm i --no-fund --no-audit
+          npx supabase gen types typescript --project-id "$SUPABASE_REF" --schema public > src/lib/database.types.ts
+      - name: Upload generated types artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: src/lib/database.types.ts
+      - name: Print summary
+        run: |
+          echo "Types generated at src/lib/database.types.ts"

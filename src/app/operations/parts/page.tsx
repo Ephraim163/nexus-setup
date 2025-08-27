@@ -552,7 +552,7 @@ export default function PartsPage() {
                     </label>
                     <select
                       value={requestForm.priority}
-                      onChange={(e) => setRequestForm(prev => ({ ...prev, priority: e.target.value as any }))}
+                      onChange={(e) => setRequestForm(prev => ({ ...prev, priority: e.target.value as 'LOW' | 'NORMAL' | 'HIGH' }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="LOW">Low</option>

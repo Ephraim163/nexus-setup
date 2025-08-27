@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
+import { toNumber, toStringArray } from '@/lib/safe'; // TR-20250827-009
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
@@ -100,11 +101,16 @@ export default function AnalyticsPage() {
     }
   };
 
+  type WorkOrderLite = { id?: string; created_at: string }
+  type InspectionLite = { id?: string; requested_at: string }
+  type PartLite = { id?: string; part_number?: string; quantity?: number; min_quantity?: number }
+  type ToolLite = { id?: string; tool_number?: string; next_calibration_date?: string }
+
   const processAnalyticsData = (
-    workOrders: any[],
-    inspections: any[],
-    parts: any[],
-    tools: any[]
+    workOrders: WorkOrderLite[],
+    inspections: InspectionLite[],
+    parts: PartLite[],
+    tools: ToolLite[]
   ): AnalyticsData => {
     // Generate monthly trends
     const months = [];
@@ -150,8 +156,8 @@ export default function AnalyticsPage() {
     );
 
     const partsReplenishmentNeeded = parts
-      .filter(part => part.quantity <= (part.min_quantity || 0))
-      .map(part => part.part_number || part.id)
+      .filter(part => toNumber(part.quantity) <= toNumber(part.min_quantity))
+      .map(part => (part.part_number || String(part.id)))
       .slice(0, 5);
 
     const toolsCalibrationDue = tools
@@ -162,7 +168,8 @@ export default function AnalyticsPage() {
         const daysUntilCalibration = Math.ceil((calDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         return daysUntilCalibration <= 7;
       })
-      .map(tool => tool.tool_number || tool.id)
+      .map(tool => (tool.tool_number ?? tool.id ?? ''))
+      .filter((v): v is string => v !== '')
       .slice(0, 5);
 
     const estimatedCosts = [
@@ -200,12 +207,12 @@ export default function AnalyticsPage() {
     ];
 
     const partsDemand = parts
-      .filter(part => part.quantity <= (part.min_quantity || 0) * 1.5)
+      .filter(part => toNumber(part.quantity) <= (toNumber(part.min_quantity) * 1.5))
       .map(part => ({
-        part: part.part_number || part.id,
-        currentStock: part.quantity || 0,
-        predictedDemand: Math.round((part.quantity || 0) * 1.2),
-        reorderPoint: part.min_quantity || 0
+        part: (part.part_number || String(part.id)),
+        currentStock: toNumber(part.quantity),
+        predictedDemand: Math.round(toNumber(part.quantity) * 1.2),
+        reorderPoint: toNumber(part.min_quantity)
       }))
       .slice(0, 5);
 
