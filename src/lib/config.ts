@@ -8,6 +8,14 @@ export interface LowBandwidthConfig {
   retryDelay: number
 }
 
+// Minimal augmentation for Network Information API to avoid 'any'
+type EffectiveConnectionType = 'slow-2g' | '2g' | '3g' | '4g' | string
+declare global {
+  interface Navigator {
+    connection?: { effectiveType?: EffectiveConnectionType }
+  }
+}
+
 export const getConfig = (): LowBandwidthConfig => {
   // Guard against SSR where navigator/window are undefined
   const hasNavigator = typeof navigator !== 'undefined'
@@ -91,14 +99,20 @@ export const getFeatureFlags = () => {
   const hasWindow = typeof window !== 'undefined'
   const hasNavigator = typeof navigator !== 'undefined'
   
+  const hasBackgroundSyncSupport = (): boolean => {
+    if (!hasNavigator || !hasWindow) return false
+    if (!('serviceWorker' in navigator)) return false
+    if (!('ServiceWorkerRegistration' in window)) return false
+    const registrationCtor = (window as unknown as { ServiceWorkerRegistration?: { prototype?: object } }).ServiceWorkerRegistration
+    const proto = registrationCtor?.prototype as object | undefined
+    return !!(proto && 'sync' in proto)
+  }
+  
   return {
     enableOfflineStorage: config.enableOfflineMode && hasWindow && 'indexedDB' in window,
     enableServiceWorker: hasNavigator && 'serviceWorker' in navigator,
     enablePushNotifications: hasWindow && 'PushManager' in window,
-    enableBackgroundSync: hasNavigator && hasWindow &&
-      'serviceWorker' in navigator &&
-      'ServiceWorkerRegistration' in window &&
-      'sync' in (window as any).ServiceWorkerRegistration.prototype,
+    enableBackgroundSync: hasBackgroundSyncSupport(),
     enableWebRTC: hasWindow && 'RTCPeerConnection' in window,
     enableWebGL: hasWindow && 'WebGLRenderingContext' in window
   }

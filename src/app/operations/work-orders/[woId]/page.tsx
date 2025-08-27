@@ -188,7 +188,7 @@ export default function WorkOrderDetailPage() {
     try {
       setSubmitting(true);
       
-      const updateData: any = { status: newStatus };
+      const updateData: { status: string; started_at?: string; completed_at?: string } = { status: newStatus };
       
       if (newStatus === 'in_progress' && !workOrder.started_at) {
         updateData.started_at = new Date().toISOString();
@@ -277,7 +277,7 @@ export default function WorkOrderDetailPage() {
               Work Order Not Found
             </h3>
             <p className="text-gray-500">
-              The work order you're looking for doesn't exist.
+              The work order you&apos;re looking for doesn&apos;t exist.
             </p>
           </div>
         </div>
@@ -344,10 +344,10 @@ export default function WorkOrderDetailPage() {
         {/* Navigation Tabs */}
         <div className="border-b border-gray-200 mb-6">
           <nav className="-mb-px flex space-x-8">
-            {['overview', 'tasks', 'compliance', 'documents'].map((tab) => (
+            {(['overview', 'tasks', 'compliance', 'documents'] as const).map((tab) => (
               <button
                 key={tab}
-                onClick={() => setActiveTab(tab as any)}
+                onClick={() => setActiveTab(tab)}
                 className={`py-2 px-1 border-b-2 font-medium text-sm capitalize ${
                   activeTab === tab
                     ? 'border-blue-500 text-blue-600'
