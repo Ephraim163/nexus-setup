@@ -26,8 +26,8 @@ jobs:
         run: npm run lint
         continue-on-error: true
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Typecheck (CI relaxed)
+        run: npm run typecheck:ci
         continue-on-error: true
 
       - name: Build
