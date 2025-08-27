@@ -3,7 +3,8 @@ import { cookies } from 'next/headers'
 
 export async function createSupabaseServer() {
   try {
-    const cookieStore = await cookies()
+    // cookies() is synchronous in Next 13+; do not await
+    const cookieStore = cookies()
     
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -12,7 +13,7 @@ export async function createSupabaseServer() {
       throw new Error('Missing Supabase environment variables')
     }
 
-    return createServerClient(supabaseUrl, supabaseKey, {
+    const client = createServerClient(supabaseUrl, supabaseKey, {
       cookies: {
         getAll() {
           return cookieStore.getAll()
@@ -30,6 +31,7 @@ export async function createSupabaseServer() {
         },
       },
     })
+    return client
   } catch (error) {
     console.error('Failed to create Supabase server client:', error)
     throw error
