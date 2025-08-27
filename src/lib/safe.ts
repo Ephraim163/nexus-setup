@@ -1,4 +1,4 @@
-// TR-20250827-009
+// TR-20250827-011 — strict safety helpers
 export function toStringArray(v: (string | undefined)[] | undefined): string[] {
   return (v ?? []).filter((x): x is string => typeof x === 'string');
 }
@@ -6,7 +6,7 @@ export function toNumber(v: number | undefined | null): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 }
 export function assertKey(k: string | undefined, fallback = '__missing__'): string {
-  return (k && k.length ? k : fallback);
+  return k && k.length ? k : fallback;
 }
 export function toDate(v: string | number | Date | undefined): Date {
   if (v instanceof Date) return v;
