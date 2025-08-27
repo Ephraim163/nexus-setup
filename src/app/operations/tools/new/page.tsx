@@ -230,7 +230,7 @@ export default function NewToolPage() {
                     value={formData.name}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Digital Torque Wrench 3/8\" Drive"
+                    placeholder={'e.g., Digital Torque Wrench 3/8" Drive'}
                     required
                   />
                 </div>
