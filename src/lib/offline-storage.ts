@@ -9,8 +9,8 @@ export class OfflineStorage {
     return OfflineStorage.instance
   }
   
-  async init() {
-    return new Promise((resolve, reject) => {
+  async init(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       const request = indexedDB.open('NexusOfflineDB', 1)
       
       request.onerror = () => reject(request.error)

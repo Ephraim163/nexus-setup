@@ -3,8 +3,8 @@ import { cookies } from 'next/headers'
 
 export async function createSupabaseServer() {
   try {
-    // cookies() is synchronous in Next 13+; do not await
-    const cookieStore = cookies()
+    // In Next 15, cookies() returns a Promise
+    const cookieStore = await cookies()
     
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
