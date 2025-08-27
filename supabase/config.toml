@@ -1,10 +1,6 @@
 # Supabase local development configuration
 # See: https://supabase.com/docs/guides/cli/local-development
 
-[project]
-id = "${SUPABASE_PROJECT_ID}"
-name = "nexus-setup"
-
 [api]
 enabled = true
 
