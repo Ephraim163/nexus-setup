@@ -6,12 +6,16 @@ import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
+interface ChartConfig {
+  [key: string]: string | number | boolean
+}
+
 interface ChartData {
   id: string;
   type: 'LINE' | 'BAR' | 'PIE' | 'AREA' | 'SCATTER' | 'GAUGE';
   title: string;
   dataSource: string;
-  config: any;
+  config: ChartConfig;
   refreshInterval: number;
   lastUpdated: string;
 }
@@ -20,7 +24,7 @@ interface Dashboard {
   id: string;
   name: string;
   description: string;
-  layout: any[];
+  layout: { [key: string]: unknown }[];
   isPublic: boolean;
   createdBy: string;
   createdAt: string;
@@ -30,8 +34,8 @@ interface Widget {
   id: string;
   type: 'CHART' | 'METRIC' | 'TABLE' | 'ALERT' | 'PROGRESS';
   title: string;
-  data: any;
-  config: any;
+  data: Record<string, unknown>;
+  config: Record<string, unknown>;
   position: { x: number; y: number; width: number; height: number };
 }
 

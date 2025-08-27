@@ -308,7 +308,7 @@ export default function RegulatorDashboard() {
           ].map((authority) => (
             <button
               key={authority.id}
-              onClick={() => setSelectedAuthority(authority.id as any)}
+              onClick={() => setSelectedAuthority(authority.id as 'all' | 'easa' | 'faa' | 'gcaa')}
               className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
                 selectedAuthority === authority.id
                   ? 'bg-red-100 text-red-700 border border-red-300'
@@ -404,7 +404,7 @@ export default function RegulatorDashboard() {
                       {report.inspector_notes && (
                         <div className="bg-slate-50 p-3 rounded-lg">
                           <h5 className="text-sm font-medium text-slate-700 mb-1">Inspector Notes:</h5>
-                          <p className="text-sm text-slate-600 italic">"{report.inspector_notes}"</p>
+                          <p className="text-sm text-slate-600 italic">&quot;{report.inspector_notes}&quot;</p>
                         </div>
                       )}
                     </div>

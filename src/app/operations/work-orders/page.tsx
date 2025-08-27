@@ -149,7 +149,7 @@ export default function WorkOrdersPage() {
       setLoading(false);
       setIsSearching(false);
     }
-  }, [filterStatus, page, searchTerm, supabase]); // Added supabase to dependencies
+  }, [filterStatus, page, searchTerm, isSupabaseReady, supabaseClient, supabaseError]);
 
   useEffect(() => {
     fetchWorkOrders();

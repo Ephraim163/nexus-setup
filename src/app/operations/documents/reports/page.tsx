@@ -188,32 +188,38 @@ export default function ReportsPage() {
     }
   };
 
+  type DocumentLite = { status?: string; category?: string; uploaded_at?: string; file_size?: number; expires_at?: string }
+  type WorkOrderLite = { status?: string; priority?: string; created_at?: string }
+  type InspectionLite = { type?: string; status?: string; requested_at?: string; due_date?: string }
+  type PartLite = { status?: string; category?: string; quantity?: number; min_quantity?: number; expiration_date?: string; unit_cost?: number }
+  type ToolLite = { status?: string; category?: string; next_calibration_date?: string }
+
   const processReportData = (
-    documents: any[],
-    workOrders: any[],
-    inspections: any[],
-    parts: any[],
-    tools: any[]
+    documents: DocumentLite[],
+    workOrders: WorkOrderLite[],
+    inspections: InspectionLite[],
+    parts: PartLite[],
+    tools: ToolLite[]
   ): ReportData => {
     // Process documents
-    const docByStatus = documents.reduce((acc: any, doc: any) => {
+    const docByStatus = documents.reduce((acc: Record<string, number>, doc) => {
       acc[doc.status] = (acc[doc.status] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const docByCategory = documents.reduce((acc: any, doc: any) => {
+    const docByCategory = documents.reduce((acc: Record<string, number>, doc) => {
       acc[doc.category] = (acc[doc.category] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const docByMonth = documents.reduce((acc: any, doc: any) => {
+    const docByMonth = documents.reduce((acc: Record<string, number>, doc) => {
       const month = new Date(doc.uploaded_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const storageUsage = documents.reduce((sum: number, doc: any) => sum + (doc.file_size || 0), 0);
-    const expiringSoon = documents.filter((doc: any) => {
+    const storageUsage = documents.reduce((sum: number, doc) => sum + (doc.file_size || 0), 0);
+    const expiringSoon = documents.filter((doc) => {
       if (!doc.expires_at) return false;
       const expDate = new Date(doc.expires_at);
       const now = new Date();
@@ -221,71 +227,71 @@ export default function ReportsPage() {
       return daysUntilExpiry <= 30 && daysUntilExpiry > 0;
     }).length;
 
-    const expired = documents.filter((doc: any) => {
+    const expired = documents.filter((doc) => {
       if (!doc.expires_at) return false;
       return new Date(doc.expires_at) < new Date();
     }).length;
 
     // Process work orders
-    const woByStatus = workOrders.reduce((acc: any, wo: any) => {
+    const woByStatus = workOrders.reduce((acc: Record<string, number>, wo) => {
       acc[wo.status] = (acc[wo.status] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const woByPriority = workOrders.reduce((acc: any, wo: any) => {
+    const woByPriority = workOrders.reduce((acc: Record<string, number>, wo) => {
       acc[wo.priority] = (acc[wo.priority] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const woByMonth = workOrders.reduce((acc: any, wo: any) => {
+    const woByMonth = workOrders.reduce((acc: Record<string, number>, wo) => {
       const month = new Date(wo.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const completedWO = workOrders.filter((wo: any) => wo.status === 'COMPLETED');
+    const completedWO = workOrders.filter((wo) => wo.status === 'COMPLETED');
     const completionRate = workOrders.length > 0 ? (completedWO.length / workOrders.length) * 100 : 0;
 
     // Process inspections
-    const inspByType = inspections.reduce((acc: any, insp: any) => {
+    const inspByType = inspections.reduce((acc: Record<string, number>, insp) => {
       acc[insp.type] = (acc[insp.type] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const inspByStatus = inspections.reduce((acc: any, insp: any) => {
+    const inspByStatus = inspections.reduce((acc: Record<string, number>, insp) => {
       acc[insp.status] = (acc[insp.status] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const riiInspections = inspections.filter((insp: any) => insp.type === 'RII');
+    const riiInspections = inspections.filter((insp) => insp.type === 'RII');
     const riiCompliance = riiInspections.length > 0 
-      ? (riiInspections.filter((insp: any) => insp.status === 'PASSED').length / riiInspections.length) * 100 
+      ? (riiInspections.filter((insp) => insp.status === 'PASSED').length / riiInspections.length) * 100 
       : 0;
 
-    const inspByMonth = inspections.reduce((acc: any, insp: any) => {
+    const inspByMonth = inspections.reduce((acc: Record<string, number>, insp) => {
       const month = new Date(insp.requested_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const overdueInspections = inspections.filter((insp: any) => {
+    const overdueInspections = inspections.filter((insp) => {
       if (!insp.due_date) return false;
       return new Date(insp.due_date) < new Date() && insp.status !== 'PASSED';
     }).length;
 
     // Process parts
-    const partsByStatus = parts.reduce((acc: any, part: any) => {
+    const partsByStatus = parts.reduce((acc: Record<string, number>, part) => {
       acc[part.status] = (acc[part.status] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const partsByCategory = parts.reduce((acc: any, part: any) => {
+    const partsByCategory = parts.reduce((acc: Record<string, number>, part) => {
       acc[part.category] = (acc[part.category] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const lowStockParts = parts.filter((part: any) => part.quantity <= part.min_quantity).length;
-    const expiringParts = parts.filter((part: any) => {
+    const lowStockParts = parts.filter((part) => part.quantity <= part.min_quantity).length;
+    const expiringParts = parts.filter((part) => {
       if (!part.expiration_date) return false;
       const expDate = new Date(part.expiration_date);
       const now = new Date();
@@ -293,21 +299,21 @@ export default function ReportsPage() {
       return daysUntilExpiry <= 30 && daysUntilExpiry > 0;
     }).length;
 
-    const totalPartsValue = parts.reduce((sum: number, part: any) => sum + ((part.unit_cost || 0) * (part.quantity || 0)), 0);
+    const totalPartsValue = parts.reduce((sum: number, part) => sum + ((part.unit_cost || 0) * (part.quantity || 0)), 0);
 
     // Process tools
-    const toolsByStatus = tools.reduce((acc: any, tool: any) => {
+    const toolsByStatus = tools.reduce((acc: Record<string, number>, tool) => {
       acc[tool.status] = (acc[tool.status] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const toolsByCategory = tools.reduce((acc: any, tool: any) => {
+    const toolsByCategory = tools.reduce((acc: Record<string, number>, tool) => {
       acc[tool.category] = (acc[tool.category] || 0) + 1;
       return acc;
-    }, {});
+    }, {} as Record<string, number>);
 
-    const borrowedTools = tools.filter((tool: any) => tool.status === 'BORROWED').length;
-    const calibrationDue = tools.filter((tool: any) => {
+    const borrowedTools = tools.filter((tool) => tool.status === 'BORROWED').length;
+    const calibrationDue = tools.filter((tool) => {
       if (!tool.next_calibration_date) return false;
       const calDate = new Date(tool.next_calibration_date);
       const now = new Date();
@@ -315,7 +321,7 @@ export default function ReportsPage() {
       return daysUntilCalibration <= 7 && daysUntilCalibration > 0;
     }).length;
 
-    const overdueTools = tools.filter((tool: any) => {
+    const overdueTools = tools.filter((tool) => {
       if (!tool.next_calibration_date) return false;
       return new Date(tool.next_calibration_date) < new Date();
     }).length;

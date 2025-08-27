@@ -9,8 +9,8 @@ export class OfflineStorage {
     return OfflineStorage.instance
   }
   
-  async init() {
-    return new Promise((resolve, reject) => {
+  async init(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       const request = indexedDB.open('NexusOfflineDB', 1)
       
       request.onerror = () => reject(request.error)
@@ -29,7 +29,7 @@ export class OfflineStorage {
     })
   }
   
-  async storeData(storeName: string, data: any[]) {
+  async storeData<T extends Record<string, unknown>>(storeName: string, data: T[]) {
     if (!this.db) return
     
     await new Promise<void>((resolve, reject) => {
@@ -50,7 +50,7 @@ export class OfflineStorage {
     })
   }
   
-  async getData(storeName: string): Promise<any[]> {
+  async getData<T = unknown>(storeName: string): Promise<T[]> {
     if (!this.db) return []
     
     return new Promise((resolve, reject) => {
@@ -75,7 +75,7 @@ export class OfflineStorage {
     })
   }
   
-  async addToSyncQueue(action: string, data: any) {
+  async addToSyncQueue(action: string, data: Record<string, unknown>) {
     if (!this.db) return
     
     const syncItem = {
@@ -94,8 +94,8 @@ export class OfflineStorage {
     })
   }
   
-  async getSyncQueue(): Promise<any[]> {
-    return this.getData('syncQueue')
+  async getSyncQueue<T = { id?: number, action: string, data: Record<string, unknown>, timestamp: number, retryCount: number }>(): Promise<T[]> {
+    return this.getData<T>('syncQueue')
   }
   
   async removeFromSyncQueue(id: number) {

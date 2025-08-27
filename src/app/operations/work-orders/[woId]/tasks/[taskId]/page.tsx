@@ -175,7 +175,7 @@ export default function TaskExecutionPage() {
         throw new Error('User not authenticated');
       }
 
-      const updateData: any = { status: newStatus };
+      const updateData: { status: string; performed_by?: string; performed_at?: string } = { status: newStatus };
       
       if (newStatus === 'COMPLETED') {
         updateData.performed_by = user.id;
@@ -272,7 +272,7 @@ export default function TaskExecutionPage() {
               Task Not Found
             </h3>
             <p className="text-gray-500">
-              The task you're looking for doesn't exist.
+              The task you&apos;re looking for doesn&apos;t exist.
             </p>
           </div>
         </div>
