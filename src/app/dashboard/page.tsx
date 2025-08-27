@@ -146,14 +146,25 @@ export default function Dashboard() {
       { id: '5', wo_number: 'WO-2024-001', title: 'Replace landing gear hydraulic seals', description: 'Replace landing gear hydraulic seals', scope: 'Replace landing gear hydraulic seals', priority: 'high', status: 'in_progress', estimated_hours: 8, actual_hours: undefined, aircraft_msn: undefined, tail_number: undefined, created_at: '2024-01-27T10:00:00Z', updated_at: '2024-01-27T10:00:00Z' },
       { id: '6', wo_number: 'WO-2024-002', title: 'Engine oil change and inspection', description: 'Engine oil change and inspection', scope: 'Engine oil change and inspection', priority: 'medium', status: 'open', estimated_hours: 4, actual_hours: undefined, aircraft_msn: undefined, tail_number: undefined, created_at: '2024-01-27T10:00:00Z', updated_at: '2024-01-27T10:00:00Z' }
     ]
-    
+    const mockAircraft: Aircraft[] = [
+      { id: 'a1', tail_number: 'A6-ABC', aircraft_type: 'A320', status: 'active', last_inspection_date: '2024-12-01', next_inspection_date: '2025-03-01' },
+      { id: 'a2', tail_number: 'A6-DEF', aircraft_type: 'A320', status: 'maintenance', last_inspection_date: '2024-11-15', next_inspection_date: '2025-02-15' }
+    ]
+
+    const mockTools: Tool[] = [
+      { id: 't1', tool_number: 'T-1001', name: 'Torque Wrench', status: 'available', location: 'Tool Crib A', next_calibration_date: '2025-06-01' },
+      { id: 't2', tool_number: 'T-1002', name: 'Borescope', status: 'checked_out', location: 'Bay 3', next_calibration_date: '2025-04-15' }
+    ]
+
     console.log('🔍 Loading mock data:', mockWorkOrders)
     console.log('🔍 Number of work orders:', mockWorkOrders.length)
     console.log('🔍 First work order:', mockWorkOrders[0])
     
     setWorkOrders(mockWorkOrders)
+    setAircraft(mockAircraft)
+    setTools(mockTools)
     setLoading(false)
-    setDataLoaded({ workOrders: true, aircraft: false, tools: false })
+    setDataLoaded({ workOrders: true, aircraft: true, tools: true })
     
     console.log('🔍 State updated, workOrders count:', mockWorkOrders.length)
   }, [])
