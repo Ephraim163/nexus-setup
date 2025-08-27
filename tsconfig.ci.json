@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitAny": false,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["src"]
+}
+
