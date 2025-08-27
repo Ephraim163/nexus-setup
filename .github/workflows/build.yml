@@ -1,4 +1,4 @@
-name: CI / build
+name: CI
 
 on:
   pull_request: { branches: [ "main" ] }
@@ -11,6 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: 'npm' }
-      - run: npm i --no-fund --no-audit || true
-      - name: Typecheck (CI relaxed)
-        run: npm run typecheck:ci || true
+      - run: npm ci --no-fund --no-audit
+      - name: Lint
+        run: npm run lint -- --max-warnings=0 || true
+      - name: Typecheck
+        run: npm run typecheck:ci
+      - name: Build
+        run: npm run build

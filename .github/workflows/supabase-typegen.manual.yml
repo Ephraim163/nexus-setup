@@ -18,6 +18,11 @@ jobs:
         run: |
           npm i --no-fund --no-audit
           npx supabase gen types typescript --project-id "$SUPABASE_REF" --schema public > src/lib/database.types.ts
+      - name: Upload generated types artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: src/lib/database.types.ts
       - name: Print summary
         run: |
           echo "Types generated at src/lib/database.types.ts"
