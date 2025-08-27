@@ -7,12 +7,14 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   try {
     const supabase = await createSupabaseServer();
-    const { error } = await supabase.auth.getUser();
+    if (supabase) {
+      const { error } = await supabase.auth.getUser();
     
-    if (error) {
-      // Only log actual errors, not missing sessions
-      if (error.message !== 'Auth session missing!') {
-        console.error('Supabase auth error:', error.message);
+      if (error) {
+        // Only log actual errors, not missing sessions
+        if (error.message !== 'Auth session missing!') {
+          console.error('Supabase auth error:', error.message);
+        }
       }
     }
   } catch (error) {

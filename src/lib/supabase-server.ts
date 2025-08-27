@@ -8,8 +8,15 @@ export async function createSupabaseServer() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     
-    if (!supabaseUrl || !supabaseKey) {
-      throw new Error('Missing Supabase environment variables')
+    const isValidUrl = typeof supabaseUrl === 'string' 
+      && supabaseUrl.startsWith('http') 
+      && supabaseUrl.includes('.supabase.co')
+    const isLikelyJwt = typeof supabaseKey === 'string' 
+      && supabaseKey.split('.').length >= 2
+
+    if (!isValidUrl || !isLikelyJwt) {
+      // In dev, allow layout to render without Supabase
+      return null as unknown as ReturnType<typeof createServerClient>
     }
 
     return createServerClient(supabaseUrl, supabaseKey, {
