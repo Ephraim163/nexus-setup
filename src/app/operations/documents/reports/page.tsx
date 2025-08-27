@@ -265,7 +265,7 @@ export default function ReportsPage() {
 
     const riiInspections = inspections.filter((insp) => insp.type === 'RII');
     const riiCompliance = riiInspections.length > 0 
-      ? (riiInspections.filter((insp: any) => insp.status === 'PASSED').length / riiInspections.length) * 100 
+      ? (riiInspections.filter((insp) => insp.status === 'PASSED').length / riiInspections.length) * 100 
       : 0;
 
     const inspByMonth = inspections.reduce((acc: Record<string, number>, insp) => {
