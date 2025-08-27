@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
+import { toNumber, toStringArray } from '@/lib/safe'; // TR-20250827-009
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
@@ -155,7 +156,7 @@ export default function AnalyticsPage() {
     );
 
     const partsReplenishmentNeeded = parts
-      .filter(part => (part.quantity || 0) <= (part.min_quantity || 0))
+      .filter(part => toNumber(part.quantity) <= toNumber(part.min_quantity))
       .map(part => (part.part_number || String(part.id)))
       .slice(0, 5);
 
@@ -206,12 +207,12 @@ export default function AnalyticsPage() {
     ];
 
     const partsDemand = parts
-      .filter(part => (part.quantity || 0) <= ((part.min_quantity || 0) * 1.5))
+      .filter(part => toNumber(part.quantity) <= (toNumber(part.min_quantity) * 1.5))
       .map(part => ({
         part: (part.part_number || String(part.id)),
-        currentStock: part.quantity || 0,
-        predictedDemand: Math.round((part.quantity || 0) * 1.2),
-        reorderPoint: part.min_quantity || 0
+        currentStock: toNumber(part.quantity),
+        predictedDemand: Math.round(toNumber(part.quantity) * 1.2),
+        reorderPoint: toNumber(part.min_quantity)
       }))
       .slice(0, 5);
 
