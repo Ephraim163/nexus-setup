@@ -6,7 +6,6 @@
     "noUncheckedIndexedAccess": false,
     "noImplicitAny": false,
     "exactOptionalPropertyTypes": false
-  },
-  "include": ["src"]
+  }
 }
 
