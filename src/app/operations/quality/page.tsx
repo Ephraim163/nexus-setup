@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -62,13 +62,7 @@ export default function QualityPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   
-  useEffect(() => {
-    fetchInspections();
-    fetchChecklists();
-    fetchInspectors();
-  }, []);
-
-  const fetchInspections = async () => {
+  const fetchInspections = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -107,9 +101,9 @@ export default function QualityPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterType, filterStatus, searchTerm]);
 
-  const fetchChecklists = async () => {
+  const fetchChecklists = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('inspection_checklists')
@@ -122,9 +116,9 @@ export default function QualityPage() {
     } catch (err) {
       console.error('Error fetching checklists:', err);
     }
-  };
+  }, []);
 
-  const fetchInspectors = async () => {
+  const fetchInspectors = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -138,7 +132,13 @@ export default function QualityPage() {
     } catch (err) {
       console.error('Error fetching inspectors:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchInspections();
+    fetchChecklists();
+    fetchInspectors();
+  }, [fetchInspections, fetchChecklists, fetchInspectors]);
 
   const getTypeColor = (type: string) => {
     switch (type) {

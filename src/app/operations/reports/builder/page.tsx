@@ -43,7 +43,6 @@ interface DataSource {
 }
 
 export default function ReportBuilderPage() {
-  const supabase = createSupabaseClient();
   
   const [reportTemplates, setReportTemplates] = useState<ReportTemplate[]>([]);
   const [customMetrics, setCustomMetrics] = useState<CustomMetric[]>([]);

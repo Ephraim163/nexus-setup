@@ -27,7 +27,7 @@ interface BudgetItem {
 
 export default function ManagementFinancePage() {
   const router = useRouter()
-  const [financialMetrics, setFinancialMetrics] = useState<FinancialMetric[]>([
+  const [financialMetrics] = useState<FinancialMetric[]>([
     {
       id: '1',
       metric_name: 'Monthly Revenue',
@@ -96,7 +96,7 @@ export default function ManagementFinancePage() {
     }
   ])
 
-  const [budgetItems, setBudgetItems] = useState<BudgetItem[]>([
+  const [budgetItems] = useState<BudgetItem[]>([
     {
       id: '1',
       category: 'Aircraft Maintenance',

@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -25,15 +25,15 @@ export default function NewPartPage() {
   const router = useRouter();
   const supabase = createSupabaseClient();
   
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<PartCategory[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   
   const [formData, setFormData] = useState({
-    part_number: '',
     name: '',
+    part_number: '',
     description: '',
     category: '',
     manufacturer: '',
@@ -50,13 +50,7 @@ export default function NewPartPage() {
     notes: ''
   });
 
-  useEffect(() => {
-    fetchCategories();
-    fetchSuppliers();
-    generatePartNumber();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('part_categories')
@@ -69,9 +63,9 @@ export default function NewPartPage() {
       console.error('Error fetching categories:', err);
       setError('Failed to fetch part categories');
     }
-  };
+  }, []);
 
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('suppliers')
@@ -84,7 +78,13 @@ export default function NewPartPage() {
       console.error('Error fetching suppliers:', err);
       setError('Failed to fetch suppliers');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+    fetchSuppliers();
+    generatePartNumber();
+  }, [fetchCategories, fetchSuppliers]);
 
   const generatePartNumber = () => {
     const date = new Date();

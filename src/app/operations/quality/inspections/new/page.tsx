@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -31,7 +31,7 @@ export default function NewInspectionPage() {
   const router = useRouter();
   const supabase = createSupabaseClient();
   
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aircraft, setAircraft] = useState<Aircraft[]>([]);
@@ -52,14 +52,7 @@ export default function NewInspectionPage() {
     special_instructions: ''
   });
 
-  useEffect(() => {
-    fetchAircraft();
-    fetchWorkOrders();
-    fetchInspectors();
-    generateInspectionNumber();
-  }, []);
-
-  const fetchAircraft = async () => {
+  const fetchAircraft = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('aircraft')
@@ -72,9 +65,9 @@ export default function NewInspectionPage() {
     } catch (err) {
       console.error('Error fetching aircraft:', err);
     }
-  };
+  }, []);
 
-  const fetchWorkOrders = async () => {
+  const fetchWorkOrders = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('work_orders')
@@ -87,9 +80,9 @@ export default function NewInspectionPage() {
     } catch (err) {
       console.error('Error fetching work orders:', err);
     }
-  };
+  }, []);
 
-  const fetchInspectors = async () => {
+  const fetchInspectors = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -103,14 +96,20 @@ export default function NewInspectionPage() {
     } catch (err) {
       console.error('Error fetching inspectors:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchAircraft();
+    fetchWorkOrders();
+    fetchInspectors();
+    generateInspectionNumber();
+  }, [fetchAircraft, fetchWorkOrders, fetchInspectors]);
 
   const generateInspectionNumber = () => {
     const date = new Date();
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    const inspectionNumber = `INS-${year}${month}-${random}`;
     // Note: This will be set in the database, not in the form
   };
 

@@ -4,14 +4,14 @@
 // Date: 2025-01-26
 // Purpose: Process GitHub webhooks and sync repositories in background
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { Octokit } from '@octokit/rest'
 import { createHmac } from 'crypto'
 
 export interface GitHubWebhookPayload {
   event_type: string
   event_id: string
-  payload: any
+  payload: Record<string, unknown>
   signature: string
   timestamp: string
 }
@@ -21,17 +21,17 @@ export interface GitHubSyncJob {
   repo_id: string
   job_type: 'sync_repos' | 'sync_issues' | 'sync_pulls' | 'compliance_check' | 'code_review_compliance'
   status: 'pending' | 'running' | 'completed' | 'failed'
-  metadata?: any
+  metadata?: Record<string, unknown>
 }
 
 export interface ComplianceEvent {
   event_type: string
   severity: 'low' | 'medium' | 'high' | 'critical'
-  data: any
+  data: Record<string, unknown>
 }
 
 export class GitHubBackgroundAgent {
-  private supabase: any
+  private supabase: SupabaseClient
   private octokit: Octokit | null = null
   private isRunning = false
   private syncInterval: NodeJS.Timeout | null = null
@@ -177,7 +177,7 @@ export class GitHubBackgroundAgent {
           .from('github_webhook_events')
           .update({ 
             processed: true, 
-            processing_error: error.message 
+            processing_error: error instanceof Error ? error.message : 'Unknown error'
           })
           .eq('id', webhook.id)
       }
@@ -187,7 +187,7 @@ export class GitHubBackgroundAgent {
   /**
    * Process individual webhook event
    */
-  private async processWebhookEvent(webhook: any): Promise<void> {
+  private async processWebhookEvent(webhook: { event_type: string; payload: Record<string, unknown>; repo_id: string }): Promise<void> {
     const { event_type, payload } = webhook
     
     console.log(`Processing webhook event: ${event_type}`)
@@ -216,19 +216,23 @@ export class GitHubBackgroundAgent {
   /**
    * Handle push events (code changes)
    */
-  private async handlePushEvent(payload: any, repoId: string): Promise<void> {
-    const { repository, commits, ref } = payload
+  private async handlePushEvent(payload: Record<string, unknown>, repoId: string): Promise<void> {
+    const { repository, commits, ref } = payload as {
+      repository?: { name?: string };
+      commits?: Array<{ message?: string; modified?: string[] }>;
+      ref?: string;
+    }
     
     // Log code changes for compliance
     await this.logComplianceEvent({
       event_type: 'code_change',
       severity: this.assessCodeChangeSeverity(payload),
       data: {
-        repo_name: repository.name,
-        branch: ref.replace('refs/heads/', ''),
-        commit_count: commits.length,
-        commit_messages: commits.map((c: any) => c.message),
-        files_changed: commits.flatMap((c: any) => c.modified || []),
+        repo_name: repository?.name,
+        branch: ref?.replace('refs/heads/', ''),
+        commit_count: commits?.length || 0,
+        commit_messages: commits?.map((c) => c.message) || [],
+        files_changed: commits?.flatMap((c) => c.modified || []) || [],
         timestamp: new Date().toISOString()
       }
     }, repoId)
@@ -242,17 +246,21 @@ export class GitHubBackgroundAgent {
   /**
    * Handle pull request events
    */
-  private async handlePullRequestEvent(payload: any, repoId: string): Promise<void> {
-    const { action, pull_request, repository } = payload
+  private async handlePullRequestEvent(payload: Record<string, unknown>, repoId: string): Promise<void> {
+    const { action, pull_request, repository } = payload as {
+      action?: string;
+      pull_request?: { id?: number; title?: string; user?: { login?: string }; changed_files?: number };
+      repository?: { name?: string };
+    }
     
     if (action === 'opened' || action === 'synchronize') {
       // Queue code review compliance check
       await this.queueCodeReviewCompliance({
-        pr_id: pull_request.id,
+        pr_id: pull_request?.id || 0,
         repo_id: repoId,
-        title: pull_request.title,
-        author: pull_request.user.login,
-        files_changed: pull_request.changed_files || 0
+        title: pull_request?.title || '',
+        author: pull_request?.user?.login || '',
+        files_changed: pull_request?.changed_files || 0
       })
     }
     
@@ -262,10 +270,10 @@ export class GitHubBackgroundAgent {
       severity: 'medium',
       data: {
         action,
-        pr_id: pull_request.id,
-        title: pull_request.title,
-        author: pull_request.user.login,
-        repo_name: repository.name
+        pr_id: pull_request?.id,
+        title: pull_request?.title,
+        author: pull_request?.user?.login,
+        repo_name: repository?.name
       }
     }, repoId)
   }
@@ -273,21 +281,25 @@ export class GitHubBackgroundAgent {
   /**
    * Handle issue events
    */
-  private async handleIssueEvent(payload: any, repoId: string): Promise<void> {
-    const { action, issue, repository } = payload
+  private async handleIssueEvent(payload: Record<string, unknown>, repoId: string): Promise<void> {
+    const { action, issue, repository } = payload as {
+      action?: string;
+      issue?: { id?: number; title?: string; body?: string; labels?: Array<{ name?: string }> };
+      repository?: { name?: string };
+    }
     
     if (action === 'opened') {
       // Log compliance-related issues
-      if (this.isComplianceRelated(issue)) {
+      if (issue && this.isComplianceRelated(issue)) {
         await this.logComplianceEvent({
           event_type: 'compliance_issue',
           severity: this.assessComplianceSeverity(issue),
           data: {
-            issue_id: issue.id,
-            repo_name: repository.name,
-            title: issue.title,
-            body: issue.body,
-            labels: issue.labels?.map((l: any) => l.name) || []
+            issue_id: issue?.id || 0,
+            repo_name: repository?.name,
+            title: issue?.title || '',
+            body: issue?.body || '',
+            labels: issue?.labels?.map((l) => l.name) || []
           }
         }, repoId)
       }
@@ -297,8 +309,12 @@ export class GitHubBackgroundAgent {
   /**
    * Handle release events
    */
-  private async handleReleaseEvent(payload: any, repoId: string): Promise<void> {
-    const { action, release, repository } = payload
+  private async handleReleaseEvent(payload: Record<string, unknown>, repoId: string): Promise<void> {
+    const { action, release, repository } = payload as {
+      action?: string;
+      release?: { id?: number; tag_name?: string; body?: string; author?: { login?: string } };
+      repository?: { name?: string };
+    }
     
     if (action === 'published') {
       // Log release for compliance tracking
@@ -306,11 +322,11 @@ export class GitHubBackgroundAgent {
         event_type: 'release',
         severity: 'high',
         data: {
-          release_id: release.id,
-          repo_name: repository.name,
-          version: release.tag_name,
-          release_notes: release.body,
-          author: release.author?.login
+          release_id: release?.id || 0,
+          repo_name: repository?.name,
+          version: release?.tag_name || '',
+          release_notes: release?.body || '',
+          author: release?.author?.login
         }
       }, repoId)
     }
@@ -319,20 +335,24 @@ export class GitHubBackgroundAgent {
   /**
    * Handle workflow run events
    */
-  private async handleWorkflowRunEvent(payload: any, repoId: string): Promise<void> {
-    const { action, workflow_run, repository } = payload
+  private async handleWorkflowRunEvent(payload: Record<string, unknown>, repoId: string): Promise<void> {
+    const { action, workflow_run, repository } = payload as {
+      action?: string;
+      workflow_run?: { id?: number; name?: string; conclusion?: string; duration?: number };
+      repository?: { name?: string };
+    }
     
     if (action === 'completed') {
       // Log workflow completion for compliance
       await this.logComplianceEvent({
         event_type: 'workflow_completed',
-        severity: workflow_run.conclusion === 'success' ? 'low' : 'high',
+        severity: workflow_run?.conclusion === 'success' ? 'low' : 'high',
         data: {
-          workflow_id: workflow_run.id,
-          workflow_name: workflow_run.name,
-          repo_name: repository.name,
-          conclusion: workflow_run.conclusion,
-          duration: workflow_run.duration
+          workflow_id: workflow_run?.id || 0,
+          workflow_name: workflow_run?.name || '',
+          repo_name: repository?.name,
+          conclusion: workflow_run?.conclusion || '',
+          duration: workflow_run?.duration || 0
         }
       }, repoId)
     }
@@ -358,7 +378,7 @@ export class GitHubBackgroundAgent {
         await this.syncRepository(repo)
       } catch (error) {
         console.error(`Failed to sync repo ${repo.repo_name}:`, error)
-        await this.updateRepoStatus(repo.id, 'error', error.message)
+        await this.updateRepoStatus(repo.id, 'error', error instanceof Error ? error.message : 'Unknown error')
       }
     }
   }
@@ -366,7 +386,7 @@ export class GitHubBackgroundAgent {
   /**
    * Sync individual repository
    */
-  private async syncRepository(repo: any): Promise<void> {
+  private async syncRepository(repo: { id: string; repo_name: string; repo_owner: string; access_token_hash: string }): Promise<void> {
     // Update status to syncing
     await this.updateRepoStatus(repo.id, 'syncing')
     
@@ -402,7 +422,7 @@ export class GitHubBackgroundAgent {
       })
       
       // Update status to completed
-      await this.updateRepoStatus(repo.id, 'idle', null, new Date())
+      await this.updateRepoStatus(repo.id, 'idle', undefined, new Date())
       
     } catch (error) {
       throw error
@@ -429,7 +449,7 @@ export class GitHubBackgroundAgent {
         await this.executeSyncJob(job)
       } catch (error) {
         console.error(`Failed to execute job ${job.id}:`, error)
-        await this.markJobFailed(job.id, error.message)
+        await this.markJobFailed(job.id, error instanceof Error ? error.message : 'Unknown error')
       }
     }
   }
@@ -463,7 +483,7 @@ export class GitHubBackgroundAgent {
       }
       
       // Mark job as completed
-      await this.updateJobStatus(job.id, 'completed', null, new Date())
+      await this.updateJobStatus(job.id, 'completed', undefined, new Date())
       
     } catch (error) {
       throw error
@@ -518,15 +538,15 @@ export class GitHubBackgroundAgent {
   }
 
   // Helper methods
-  private async logError(context: string, error: any): Promise<void> {
+  private async logError(context: string, error: unknown): Promise<void> {
     try {
       await this.supabase
         .from('audit_events')
         .insert({
           event_type: 'github_agent_error',
           context,
-          error_message: error.message,
-          stack_trace: error.stack,
+          error_message: error instanceof Error ? error.message : 'Unknown error',
+          stack_trace: error instanceof Error ? error.stack : 'No stack trace available',
           created_by: 'system'
         })
     } catch (logError) {
@@ -535,7 +555,7 @@ export class GitHubBackgroundAgent {
   }
 
   private async updateRepoStatus(repoId: string, status: string, error?: string, lastSync?: Date): Promise<void> {
-    const updateData: any = { sync_status: status }
+    const updateData: { sync_status: string; last_error?: string; last_sync_at?: Date } = { sync_status: status }
     if (error) updateData.last_error = error
     if (lastSync) updateData.last_sync_at = lastSync
     
@@ -546,7 +566,7 @@ export class GitHubBackgroundAgent {
   }
 
   private async updateJobStatus(jobId: string, status: string, startedAt?: Date, completedAt?: Date): Promise<void> {
-    const updateData: any = { status }
+    const updateData: { status: string; started_at?: Date; completed_at?: Date } = { status }
     if (startedAt) updateData.started_at = startedAt
     if (completedAt) updateData.completed_at = completedAt
     
@@ -568,10 +588,11 @@ export class GitHubBackgroundAgent {
   }
 
   // Compliance-related methods
-  private shouldTriggerComplianceCheck(payload: any): boolean {
+  private shouldTriggerComplianceCheck(payload: Record<string, unknown>): boolean {
     // Check if changes affect compliance-critical files
     const complianceFiles = ['compliance/', 'regulatory/', 'safety/', 'quality/', 'audit/']
-    const changedFiles = payload.commits.flatMap((c: any) => c.modified || [])
+    const commits = payload.commits as Array<{ modified?: string[] }> | undefined
+    const changedFiles = commits?.flatMap((c) => c.modified || []) || []
     
     return complianceFiles.some(file => 
       changedFiles.some((changed: string) => changed.includes(file))
@@ -590,7 +611,7 @@ export class GitHubBackgroundAgent {
       })
   }
 
-  private async queueCodeReviewCompliance(data: any): Promise<void> {
+  private async queueCodeReviewCompliance(data: { repo_id: string; pr_id: number; title: string; author: string; files_changed: number }): Promise<void> {
     await this.supabase
       .from('github_sync_jobs')
       .insert({
@@ -602,40 +623,37 @@ export class GitHubBackgroundAgent {
       })
   }
 
-  private isComplianceRelated(issue: any): boolean {
+  private isComplianceRelated(issue: { title?: string; body?: string }): boolean {
     const complianceKeywords = ['compliance', 'regulatory', 'safety', 'quality', 'audit', 'certification']
-    const content = `${issue.title} ${issue.body}`.toLowerCase()
+    const content = `${issue.title || ''} ${issue.body || ''}`.toLowerCase()
     
     return complianceKeywords.some(keyword => content.includes(keyword))
   }
 
-  private assessComplianceSeverity(issue: any): string {
+  private assessComplianceSeverity(issue: { title?: string; body?: string }): 'low' | 'medium' | 'high' | 'critical' {
     const criticalKeywords = ['critical', 'urgent', 'immediate', 'safety', 'emergency']
-    const content = `${issue.title} ${issue.body}`.toLowerCase()
+    const content = `${issue.title || ''} ${issue.body || ''}`.toLowerCase()
     
     return criticalKeywords.some(keyword => content.includes(keyword)) ? 'critical' : 'medium'
   }
 
-  private assessCodeChangeSeverity(payload: any): string {
-    const { commits, repository } = payload
+  private assessCodeChangeSeverity(payload: Record<string, unknown>): 'low' | 'medium' | 'high' | 'critical' {
+    const commits = payload.commits as Array<{ modified?: string[] }> | undefined
+    const repository = payload.repository as { name?: string } | undefined
+    const ref = payload.ref as string | undefined
     
-    // Check for compliance-related changes
-    const complianceFiles = commits.flatMap((c: any) => c.modified || [])
-      .filter((file: string) => 
-        file.includes('compliance/') || 
-        file.includes('regulatory/') || 
-        file.includes('safety/')
-      )
+    // Check for compliance-critical files
+    const complianceFiles = ['compliance/', 'regulatory/', 'safety/', 'quality/', 'audit/']
+    const changedFiles = commits?.flatMap((c) => c.modified || []) || []
     
-    if (complianceFiles.length > 0) {
+    if (changedFiles.some(file => complianceFiles.some(complianceFile => file.includes(complianceFile)))) {
       return 'high'
     }
     
     // Check for critical branches
     const criticalBranches = ['main', 'master', 'production']
-    const branch = payload.ref.replace('refs/heads/', '')
-    
-    if (criticalBranches.includes(branch)) {
+    const branch = ref?.replace('refs/heads/', '')
+    if (branch && criticalBranches.includes(branch)) {
       return 'medium'
     }
     
@@ -673,7 +691,12 @@ export class GitHubBackgroundAgent {
     return encryptedToken
   }
 
-  private async storeSyncedData(repoId: string, data: any): Promise<void> {
+  private async storeSyncedData(repoId: string, data: {
+    repository: { name?: string };
+    issues: Array<{ id?: number; title?: string }>;
+    pull_requests: Array<{ id?: number; title?: string }>;
+    last_sync: string;
+  }): Promise<void> {
     // Store synced data (implement based on your needs)
     console.log(`Storing synced data for repo ${repoId}:`, {
       repo_name: data.repository.name,

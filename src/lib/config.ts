@@ -19,7 +19,7 @@ declare global {
 export const getConfig = (): LowBandwidthConfig => {
   // Guard against SSR where navigator/window are undefined
   const hasNavigator = typeof navigator !== 'undefined'
-  const connection = hasNavigator ? (navigator as any).connection as { effectiveType?: string } | undefined : undefined
+  const connection = hasNavigator ? (navigator as Navigator & { connection?: { effectiveType?: string } }).connection : undefined
   const isLowBandwidth = process.env.NODE_ENV === 'production' &&
     !!connection && (
       connection.effectiveType === '2g' ||

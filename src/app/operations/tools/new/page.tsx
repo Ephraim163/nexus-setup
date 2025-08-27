@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -17,7 +17,7 @@ export default function NewToolPage() {
   const router = useRouter();
   const supabase = createSupabaseClient();
   
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<ToolCategory[]>([]);
@@ -41,12 +41,7 @@ export default function NewToolPage() {
     notes: ''
   });
 
-  useEffect(() => {
-    fetchCategories();
-    generateToolNumber();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('tool_categories')
@@ -59,7 +54,12 @@ export default function NewToolPage() {
       console.error('Error fetching categories:', err);
       setError('Failed to fetch tool categories');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+    generateToolNumber();
+  }, [fetchCategories]);
 
   const generateToolNumber = () => {
     const date = new Date();

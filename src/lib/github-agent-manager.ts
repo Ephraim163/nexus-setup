@@ -60,7 +60,7 @@ export class GitHubAgentManager {
     } catch (error) {
       console.error('Failed to start GitHub Agent Manager:', error)
       this.healthStatus.health = 'critical'
-      this.healthStatus.lastError = error.message
+      this.healthStatus.lastError = error instanceof Error ? error.message : 'Unknown error'
       throw error
     }
   }
@@ -175,7 +175,7 @@ export class GitHubAgentManager {
   /**
    * Check if agent intervals are healthy
    */
-  private checkAgentIntervals(agentStatus: any): boolean {
+  private checkAgentIntervals(agentStatus: { intervals: { sync: boolean; webhook: boolean; job: boolean } }): boolean {
     return agentStatus.intervals.sync && 
            agentStatus.intervals.webhook && 
            agentStatus.intervals.job
@@ -184,16 +184,16 @@ export class GitHubAgentManager {
   /**
    * Handle health check failure
    */
-  private async handleHealthCheckFailure(error: any): Promise<void> {
+  private async handleHealthCheckFailure(error: unknown): Promise<void> {
     if (this.restartAttempts < this.maxRestartAttempts) {
       console.warn(`Health check failed, attempting restart ${this.restartAttempts + 1}/${this.maxRestartAttempts}`)
       this.healthStatus.health = 'degraded'
-      this.healthStatus.lastError = error.message
+      this.healthStatus.lastError = error instanceof Error ? error.message : 'Unknown error'
       await this.restartAgent()
     } else {
       console.error('Max restart attempts reached, stopping agent manager')
       this.healthStatus.health = 'critical'
-      this.healthStatus.lastError = error.message
+      this.healthStatus.lastError = error instanceof Error ? error.message : 'Unknown error'
       await this.stop()
       
       // Log critical failure for compliance
@@ -221,22 +221,22 @@ export class GitHubAgentManager {
     } catch (error) {
       console.error('Failed to restart GitHub agent:', error)
       this.restartAttempts++
-      this.healthStatus.lastError = error.message
+      this.healthStatus.lastError = error instanceof Error ? error.message : 'Unknown error'
     }
   }
 
   /**
    * Log critical failure for compliance
    */
-  private async logCriticalFailure(error: any): Promise<void> {
+  private async logCriticalFailure(error: unknown): Promise<void> {
     try {
       if (this.agent) {
         await this.agent['supabase']
           .from('audit_events')
           .insert({
             event_type: 'github_agent_critical_failure',
-            error_message: error.message,
-            stack_trace: error.stack,
+            error_message: error instanceof Error ? error.message : 'Unknown error',
+            stack_trace: error instanceof Error ? error.stack : 'No stack trace available',
             metadata: {
               restart_attempts: this.restartAttempts,
               max_attempts: this.maxRestartAttempts,

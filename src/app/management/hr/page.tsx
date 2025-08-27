@@ -32,7 +32,7 @@ interface Training {
 
 export default function ManagementHRPage() {
   const router = useRouter()
-  const [employees, setEmployees] = useState<Employee[]>([
+  const [employees] = useState<Employee[]>([
     {
       id: '1',
       employee_id: 'EMP-001',
@@ -105,7 +105,7 @@ export default function ManagementHRPage() {
     }
   ])
 
-  const [trainings, setTrainings] = useState<Training[]>([
+  const [trainings] = useState<Training[]>([
     {
       id: '1',
       course_name: 'Aircraft Safety Procedures',

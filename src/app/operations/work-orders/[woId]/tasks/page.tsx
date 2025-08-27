@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
@@ -28,16 +28,7 @@ interface Task {
   updated_at: string;
 }
 
-interface TaskStep {
-  id: string;
-  step_no: number;
-  text: string;
-  status: 'PENDING' | 'COMPLETED' | 'SKIPPED';
-  performed_by?: {
-    full_name: string;
-  };
-  performed_at?: string;
-}
+
 
 interface User {
   id: string;
@@ -47,7 +38,7 @@ interface User {
 
 export default function WorkOrderTasksPage() {
   const params = useParams();
-  const router = useRouter();
+
   const supabase = createSupabaseClient();
   
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -68,14 +59,7 @@ export default function WorkOrderTasksPage() {
 
   const woId = params.woId as string;
 
-  useEffect(() => {
-    if (woId) {
-      fetchTasks();
-      fetchTechnicians();
-    }
-  }, [woId]);
-
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -98,9 +82,9 @@ export default function WorkOrderTasksPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [woId]);
 
-  const fetchTechnicians = async () => {
+  const fetchTechnicians = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -114,7 +98,14 @@ export default function WorkOrderTasksPage() {
     } catch (err) {
       console.error('Error fetching technicians:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (woId) {
+      fetchTasks();
+      fetchTechnicians();
+    }
+  }, [woId, fetchTasks, fetchTechnicians]);
 
   const createTask = async (e: React.FormEvent) => {
     e.preventDefault();

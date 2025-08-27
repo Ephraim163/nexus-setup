@@ -1,9 +1,9 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
-import { toNumber, toStringArray } from '@/lib/safe'; // TR-20250827-009
+import { toNumber } from '@/lib/safe'; // TR-20250827-009
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
@@ -42,11 +42,7 @@ export default function AnalyticsPage() {
   const [selectedTimeframe, setSelectedTimeframe] = useState('12');
   const [selectedView, setSelectedView] = useState('overview');
   
-  useEffect(() => {
-    fetchAnalyticsData();
-  }, [selectedTimeframe]);
-
-  const fetchAnalyticsData = async () => {
+  const fetchAnalyticsData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -99,7 +95,11 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedTimeframe]);
+  
+  useEffect(() => {
+    fetchAnalyticsData();
+  }, [fetchAnalyticsData]);
 
   type WorkOrderLite = { id?: string; created_at: string }
   type InspectionLite = { id?: string; requested_at: string }

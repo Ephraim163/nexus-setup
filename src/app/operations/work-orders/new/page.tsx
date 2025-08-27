@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -22,7 +22,7 @@ export default function NewWorkOrderPage() {
   const router = useRouter();
   const supabase = createSupabaseClient();
   
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aircraft, setAircraft] = useState<Aircraft[]>([]);
@@ -54,13 +54,7 @@ export default function NewWorkOrderPage() {
     regulatory_compliance: [] as string[]
   });
 
-  useEffect(() => {
-    fetchAircraft();
-    fetchTechnicians();
-    generateWONumber();
-  }, []);
-
-  const fetchAircraft = async () => {
+  const fetchAircraft = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('aircraft')
@@ -74,9 +68,9 @@ export default function NewWorkOrderPage() {
       console.error('Error fetching aircraft:', err);
       setError('Failed to fetch aircraft list');
     }
-  };
+  }, []);
 
-  const fetchTechnicians = async () => {
+  const fetchTechnicians = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -91,7 +85,13 @@ export default function NewWorkOrderPage() {
       console.error('Error fetching technicians:', err);
       setError('Failed to fetch technicians list');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchAircraft();
+    fetchTechnicians();
+    generateWONumber();
+  }, [fetchAircraft, fetchTechnicians]);
 
   const generateWONumber = () => {
     const date = new Date();

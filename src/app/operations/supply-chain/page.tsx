@@ -33,7 +33,7 @@ interface PurchaseOrder {
 
 export default function SupplyChainPage() {
   const router = useRouter()
-  const [suppliers, setSuppliers] = useState<Supplier[]>([
+  const [suppliers] = useState<Supplier[]>([
     {
       id: '1',
       name: 'AeroSeal Inc.',
@@ -92,7 +92,7 @@ export default function SupplyChainPage() {
     }
   ])
 
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([
+  const [purchaseOrders] = useState<PurchaseOrder[]>([
     {
       id: '1',
       po_number: 'PO-2025-001',

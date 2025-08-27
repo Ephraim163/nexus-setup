@@ -86,7 +86,6 @@ export default function InvestorLeadForm({ isOpen, onClose, type = 'investor' }:
         );
         
         if (duplicateInvestor) {
-          const existingDate = new Date(duplicateInvestor.created_at).toLocaleDateString();
           console.log('❌ Duplicate investor found:', duplicateInvestor);
           setSubmitStatus('duplicate');
           setIsSubmitting(false);

@@ -3,24 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "typecheck:ci": "tsc -p tsconfig.ci.json --noEmit",
     "typegen": "supabase gen types typescript --project-id $SUPABASE_PROJECT_ID --schema public > src/lib/database.types.ts",
     "test": "vitest run --reporter=verbose",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "analyze": "ANALYZE=true npm run build",
+    "performance": "lighthouse http://localhost:3000 --output=json --output-path=./lighthouse-report.json",
+    "bundle-size": "npm run build && npx @next/bundle-analyzer",
+    "performance-budget": "npx webpack-bundle-analyzer .next/static/chunks/*.js"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@octokit/rest": "^21.1.1",
+    "@supabase/auth-helpers-nextjs": "^0.10.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.56.0",
     "next": "15.5.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "web-vitals": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -30,8 +36,8 @@
     "@types/react-dom": "^19.1.8",
     "eslint": "^9",
     "eslint-config-next": "15.5.0",
-    "vitest": "^2.0.5",
     "tailwindcss": "^4",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^2.0.5"
   }
 }

@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -46,7 +46,7 @@ interface User {
 
 export default function TaskExecutionPage() {
   const params = useParams();
-  const router = useRouter();
+
   const supabase = createSupabaseClient();
   
   const [task, setTask] = useState<Task | null>(null);
@@ -61,15 +61,7 @@ export default function TaskExecutionPage() {
   const woId = params.woId as string;
   const taskId = params.taskId as string;
 
-  useEffect(() => {
-    if (taskId) {
-      fetchTask();
-      fetchSteps();
-      fetchCurrentUser();
-    }
-  }, [taskId]);
-
-  const fetchTask = async () => {
+  const fetchTask = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -92,9 +84,9 @@ export default function TaskExecutionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [taskId]);
 
-  const fetchSteps = async () => {
+  const fetchSteps = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('task_steps')
@@ -110,9 +102,9 @@ export default function TaskExecutionPage() {
     } catch (err) {
       console.error('Error fetching steps:', err);
     }
-  };
+  }, [taskId]);
 
-  const fetchCurrentUser = async () => {
+  const fetchCurrentUser = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -129,7 +121,15 @@ export default function TaskExecutionPage() {
     } catch (err) {
       console.error('Error fetching current user:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (taskId) {
+      fetchTask();
+      fetchSteps();
+      fetchCurrentUser();
+    }
+  }, [taskId, fetchTask, fetchSteps, fetchCurrentUser]);
 
   const addStep = async (e: React.FormEvent) => {
     e.preventDefault();

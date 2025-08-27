@@ -9,15 +9,6 @@ export default function Demo() {
   const [openDemo, setOpenDemo] = useState<string | null>(null);
   const [previewDemo, setPreviewDemo] = useState(0);
 
-  // Cycle through demo previews every 5 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPreviewDemo((prev) => (prev + 1) % workspaces.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   const workspaces = [
     { 
       id: 'maintenance-bay',
@@ -113,21 +104,30 @@ export default function Demo() {
       id: 'regulator-dashboard',
       icon: "📊", 
       title: "Regulator Dashboard", 
-      desc: "Live compliance monitoring", 
-      color: "from-red-50 to-pink-100",
+      desc: "Regulatory oversight, compliance reporting", 
+      color: "from-red-50 to-rose-100",
       demoContent: {
         title: "Regulator Dashboard Demo",
-        description: "Experience live compliance monitoring and reporting",
+        description: "Experience regulatory oversight with real-time compliance data",
         features: [
-          "Live Compliance Monitoring",
-          "Real-time Alerts",
-          "Regulatory Reporting",
+          "Regulatory Oversight",
+          "Compliance Reporting",
           "Audit Trail Access",
-          "Compliance Analytics"
+          "Real-time Monitoring",
+          "Documentation Review"
         ]
       }
     }
   ];
+
+  // Cycle through demo previews every 5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPreviewDemo((prev) => (prev + 1) % workspaces.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [workspaces.length]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">

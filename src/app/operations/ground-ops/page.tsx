@@ -19,7 +19,7 @@ interface GroundActivity {
 
 export default function GroundOpsPage() {
   const router = useRouter()
-  const [activities, setActivities] = useState<GroundActivity[]>([
+  const [activities] = useState<GroundActivity[]>([
     {
       id: '1',
       activity_type: 'refueling',

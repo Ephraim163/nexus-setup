@@ -1,7 +1,8 @@
 import BackNavigation from '@/components/ui/BackNavigation';
 
-export default function KPIPage({ searchParams }: { searchParams: { role?: string } }) {
-  const isExecutive = searchParams.role === 'exec';
+export default async function KPIPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+  const params = await searchParams;
+  const isExecutive = params.role === 'exec';
   
   return (
     <div className="min-h-screen bg-gray-50">

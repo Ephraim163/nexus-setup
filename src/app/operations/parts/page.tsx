@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -73,13 +73,7 @@ export default function PartsPage() {
     notes: ''
   });
 
-  useEffect(() => {
-    fetchParts();
-    fetchCategories();
-    fetchSuppliers();
-  }, []);
-
-  const fetchParts = async () => {
+  const fetchParts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -118,9 +112,9 @@ export default function PartsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterCategory, filterStatus, searchTerm]);
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('part_categories')
@@ -132,9 +126,9 @@ export default function PartsPage() {
     } catch (err) {
       console.error('Error fetching categories:', err);
     }
-  };
+  }, []);
 
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('suppliers')
@@ -146,7 +140,13 @@ export default function PartsPage() {
     } catch (err) {
       console.error('Error fetching suppliers:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchParts();
+    fetchCategories();
+    fetchSuppliers();
+  }, [fetchParts, fetchCategories, fetchSuppliers]);
 
   const requestPart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,15 +210,7 @@ export default function PartsPage() {
     }
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'URGENT': return 'bg-red-100 text-red-800';
-      case 'HIGH': return 'bg-orange-100 text-orange-800';
-      case 'NORMAL': return 'bg-blue-100 text-blue-800';
-      case 'LOW': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
+
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {

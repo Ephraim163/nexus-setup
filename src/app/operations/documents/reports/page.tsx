@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -68,12 +68,7 @@ export default function ReportsPage() {
   const [dateRange, setDateRange] = useState('30'); // days
   const [selectedReport, setSelectedReport] = useState('overview');
   
-  useEffect(() => {
-    fetchReportData();
-    fetchComplianceMetrics();
-  }, [dateRange]);
-
-  const fetchReportData = async () => {
+  const fetchReportData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -139,7 +134,12 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange]);
+  
+  useEffect(() => {
+    fetchReportData();
+    fetchComplianceMetrics();
+  }, [fetchReportData]);
 
   const fetchComplianceMetrics = async () => {
     try {

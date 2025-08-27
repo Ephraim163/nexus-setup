@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
@@ -81,7 +81,7 @@ interface MaintenanceDocument {
 
 export default function WorkOrderDetailPage() {
   const params = useParams();
-  const router = useRouter();
+
   const supabase = createSupabaseClient();
   
   const [workOrder, setWorkOrder] = useState<WorkOrder | null>(null);
@@ -96,16 +96,7 @@ export default function WorkOrderDetailPage() {
 
   const woId = params.woId as string;
 
-  useEffect(() => {
-    if (woId) {
-      fetchWorkOrder();
-      fetchTasks();
-      fetchCRSRII();
-      fetchMaintenanceDocs();
-    }
-  }, [woId]);
-
-  const fetchWorkOrder = async () => {
+  const fetchWorkOrder = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -129,9 +120,9 @@ export default function WorkOrderDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [woId]);
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('work_order_tasks')
@@ -147,9 +138,9 @@ export default function WorkOrderDetailPage() {
     } catch (err) {
       console.error('Error fetching tasks:', err);
     }
-  };
+  }, [woId]);
 
-  const fetchCRSRII = async () => {
+  const fetchCRSRII = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('crs_rii_signatures')
@@ -165,9 +156,9 @@ export default function WorkOrderDetailPage() {
     } catch (err) {
       console.error('Error fetching CRS/RII signatures:', err);
     }
-  };
+  }, [woId]);
 
-  const fetchMaintenanceDocs = async () => {
+  const fetchMaintenanceDocs = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('document_files')
@@ -180,7 +171,16 @@ export default function WorkOrderDetailPage() {
     } catch (err) {
       console.error('Error fetching maintenance documents:', err);
     }
-  };
+  }, [woId]);
+
+  useEffect(() => {
+    if (woId) {
+      fetchWorkOrder();
+      fetchTasks();
+      fetchCRSRII();
+      fetchMaintenanceDocs();
+    }
+  }, [woId, fetchWorkOrder, fetchTasks, fetchCRSRII, fetchMaintenanceDocs]);
 
   const updateWorkOrderStatus = async (newStatus: string) => {
     if (!workOrder) return;

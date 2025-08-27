@@ -6,7 +6,7 @@ export function createSupabaseClient() {
   
   const isValidUrl = typeof supabaseUrl === 'string' 
     && supabaseUrl.startsWith('http') 
-    && supabaseUrl.includes('.supabase.co')
+    && (supabaseUrl.includes('.supabase.co') || supabaseUrl.includes('127.0.0.1') || supabaseUrl.includes('localhost'))
   const isLikelyJwt = typeof supabaseKey === 'string' 
     && supabaseKey.split('.').length >= 2
 

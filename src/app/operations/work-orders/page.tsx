@@ -75,7 +75,7 @@ export default function WorkOrdersPage() {
         return;
       }
 
-      const { count, error: countError } = await supabaseClient
+      const { error: countError } = await supabaseClient
         .from('work_orders')
         .select('*', { count: 'exact', head: true });
 
@@ -250,7 +250,7 @@ export default function WorkOrdersPage() {
               <Link
                 href="/operations/work-orders/new"
                 className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer z-10 relative"
-                onClick={(e) => {
+                onClick={() => {
                   console.log('Create Work Order button clicked');
                   try {
                     console.log('Attempting to navigate to new work order page...');

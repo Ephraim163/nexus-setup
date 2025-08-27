@@ -21,7 +21,7 @@ interface Flight {
 
 export default function FlightOpsPage() {
   const router = useRouter()
-  const [flights, setFlights] = useState<Flight[]>([
+  const [flights] = useState<Flight[]>([
     {
       id: '1',
       flight_number: 'NX-101',

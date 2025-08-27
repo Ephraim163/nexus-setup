@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 import ComplianceDashboard from '@/components/workspaces/ComplianceDashboard';
 import BackNavigation from '@/components/ui/BackNavigation';
 
-export default function CompliancePage({ searchParams }: { searchParams: { role?: string } }) {
-  const isExecutive = searchParams.role === 'exec';
+export default async function CompliancePage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+  const params = await searchParams;
+  const isExecutive = params.role === 'exec';
   
   return (
     <div className="min-h-screen bg-gray-50">

@@ -1,7 +1,7 @@
 // ⚠️ Context Warning (Cursor File)
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -81,21 +81,15 @@ export default function DocumentsPage() {
     title: '',
     description: '',
     category: '',
+    tags: '',
     related_work_order: '',
     related_inspection: '',
-    tags: '',
+    related_aircraft: '',
     expires_at: '',
     file: null as File | null
   });
 
-  useEffect(() => {
-    fetchDocuments();
-    fetchCategories();
-    fetchWorkOrders();
-    fetchInspections();
-  }, []);
-
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -137,9 +131,9 @@ export default function DocumentsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterCategory, filterStatus, searchTerm]);
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('document_categories')
@@ -151,9 +145,9 @@ export default function DocumentsPage() {
     } catch (err) {
       console.error('Error fetching categories:', err);
     }
-  };
+  }, []);
 
-  const fetchWorkOrders = async () => {
+  const fetchWorkOrders = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('work_orders')
@@ -166,9 +160,9 @@ export default function DocumentsPage() {
     } catch (err) {
       console.error('Error fetching work orders:', err);
     }
-  };
+  }, []);
 
-  const fetchInspections = async () => {
+  const fetchInspections = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('inspections')
@@ -180,7 +174,14 @@ export default function DocumentsPage() {
     } catch (err) {
       console.error('Error fetching inspections:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchDocuments();
+    fetchCategories();
+    fetchWorkOrders();
+    fetchInspections();
+  }, [fetchDocuments, fetchCategories, fetchWorkOrders, fetchInspections]);
 
   const handleFileUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,7 +208,7 @@ export default function DocumentsPage() {
 
       // Upload file to Supabase Storage
       const fileName = `${Date.now()}-${uploadForm.file.name}`;
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from('documents')
         .upload(fileName, uploadForm.file);
 
@@ -244,9 +245,10 @@ export default function DocumentsPage() {
         title: '',
         description: '',
         category: '',
+        tags: '',
         related_work_order: '',
         related_inspection: '',
-        tags: '',
+        related_aircraft: '',
         expires_at: '',
         file: null
       });

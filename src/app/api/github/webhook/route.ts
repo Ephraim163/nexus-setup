@@ -8,6 +8,77 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac } from 'crypto'
 
+// GitHub Webhook Payload Types
+interface GitHubCommit {
+  modified?: string[]
+  author?: {
+    name?: string
+  }
+  message?: string
+}
+
+interface GitHubUser {
+  login?: string
+}
+
+interface GitHubIssue {
+  number?: number
+  title?: string
+  user?: GitHubUser
+  labels?: Array<{ name?: string }>
+  state?: string
+  body?: string
+}
+
+interface GitHubPullRequest {
+  number?: number
+  title?: string
+  user?: GitHubUser
+  changed_files?: number
+  additions?: number
+  deletions?: number
+  merged?: boolean
+}
+
+interface GitHubRelease {
+  name?: string
+  tag_name?: string
+  author?: GitHubUser
+  draft?: boolean
+  prerelease?: boolean
+}
+
+interface GitHubWorkflowRun {
+  name?: string
+  conclusion?: string
+  status?: string
+  duration?: number
+  head_branch?: string
+}
+
+interface GitHubWebhookPayload {
+  ref?: string
+  repository?: {
+    name?: string
+    owner?: {
+      login?: string
+    }
+    html_url?: string
+  }
+  commits?: GitHubCommit[]
+  head_commit?: GitHubCommit
+  action?: string
+  pull_request?: GitHubPullRequest
+  issue?: GitHubIssue
+  release?: GitHubRelease
+  workflow_run?: GitHubWorkflowRun
+}
+
+interface ComplianceData {
+  event_type: string
+  data: Record<string, unknown>
+}
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -42,12 +113,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse payload
-    const payload = JSON.parse(body)
+    const payload = JSON.parse(body) as GitHubWebhookPayload
     
     // Extract repository information
-    const repoName = payload.repository?.name
-    const repoOwner = payload.repository?.owner?.login
-    const repoUrl = payload.repository?.html_url
+    const repoName = payload.repository?.name || 'unknown'
+    const repoOwner = payload.repository?.owner?.login || 'unknown'
+    const repoUrl = payload.repository?.html_url || 'unknown'
     
     if (!repoName || !repoOwner || !repoUrl) {
       console.error('Invalid repository information in webhook:', { repoName, repoOwner, repoUrl })
@@ -143,8 +214,8 @@ export async function POST(request: NextRequest) {
         .from('audit_events')
         .insert({
           event_type: 'github_webhook_error',
-          error_message: error.message,
-          stack_trace: error.stack,
+          error_message: error instanceof Error ? error.message : 'Unknown error',
+          stack_trace: error instanceof Error ? error.stack : 'No stack trace available',
           data: {
             headers: Object.fromEntries(request.headers.entries()),
             timestamp: new Date().toISOString()
@@ -184,12 +255,15 @@ function validateWebhookSignature(body: string, signature: string): boolean {
  */
 async function logEventSpecificData(
   eventType: string, 
-  payload: any, 
+  payload: GitHubWebhookPayload, 
   orgId: string, 
   repoId: string
 ): Promise<void> {
   try {
-    let complianceData: any = {}
+    let complianceData: ComplianceData = {
+      event_type: '',
+      data: {}
+    }
 
     switch (eventType) {
       case 'push':
@@ -198,7 +272,7 @@ async function logEventSpecificData(
           data: {
             branch: payload.ref?.replace('refs/heads/', ''),
             commit_count: payload.commits?.length || 0,
-            files_changed: payload.commits?.flatMap((c: any) => c.modified || []) || [],
+            files_changed: payload.commits?.flatMap((c: GitHubCommit) => c.modified || []) || [],
             author: payload.head_commit?.author?.name,
             message: payload.head_commit?.message
           }
@@ -228,7 +302,7 @@ async function logEventSpecificData(
             issue_number: payload.issue?.number,
             title: payload.issue?.title,
             author: payload.issue?.user?.login,
-            labels: payload.issue?.labels?.map((l: any) => l.name) || [],
+            labels: payload.issue?.labels?.map((l: { name?: string }) => l.name) || [],
             state: payload.issue?.state
           }
         }
@@ -291,11 +365,11 @@ async function logEventSpecificData(
 /**
  * Determine event severity for compliance tracking
  */
-function determineEventSeverity(eventType: string, payload: any): 'low' | 'medium' | 'high' | 'critical' {
+function determineEventSeverity(eventType: string, payload: GitHubWebhookPayload): 'low' | 'medium' | 'high' | 'critical' {
   switch (eventType) {
     case 'push':
       // Check for compliance-critical files
-      const changedFiles = payload.commits?.flatMap((c: any) => c.modified || []) || []
+      const changedFiles = payload.commits?.flatMap((c: GitHubCommit) => c.modified || []) || []
       const complianceFiles = changedFiles.filter((file: string) => 
         file.includes('compliance/') || 
         file.includes('regulatory/') || 
@@ -307,7 +381,7 @@ function determineEventSeverity(eventType: string, payload: any): 'low' | 'mediu
       // Check for critical branches
       const criticalBranches = ['main', 'master', 'production']
       const branch = payload.ref?.replace('refs/heads/', '')
-      if (criticalBranches.includes(branch)) return 'medium'
+      if (criticalBranches.includes(branch || '')) return 'medium'
       
       return 'low'
 
@@ -360,7 +434,7 @@ export async function GET() {
 
   } catch (error) {
     return NextResponse.json(
-      { status: 'unhealthy', error: error.message },
+      { status: 'unhealthy', error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     )
   }

@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { createSupabaseClient } from '@/lib/supabase-client';
-import { toLabel, toNumber } from '@/lib/safe'; // TR-20250827-009
+import { toLabel } from '@/lib/safe'; // TR-20250827-009
 import BackNavigation from '@/components/ui/BackNavigation';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
@@ -48,13 +48,12 @@ interface Widget {
 }
 
 export default function VisualizationPage() {
-  const supabase = createSupabaseClient();
   
   const [charts, setCharts] = useState<ChartData[]>([]);
   const [dashboards, setDashboards] = useState<Dashboard[]>([]);
   const [widgets, setWidgets] = useState<Widget[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
   const [selectedView, setSelectedView] = useState('dashboards');
   const [showCreateChart, setShowCreateChart] = useState(false);
   const [showCreateDashboard, setShowCreateDashboard] = useState(false);

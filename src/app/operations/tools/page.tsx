@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { createSupabaseClient } from '@/lib/supabase-client';
 import BackNavigation from '@/components/ui/BackNavigation';
@@ -70,13 +70,7 @@ export default function ToolsPage() {
     notes: ''
   });
 
-  useEffect(() => {
-    fetchTools();
-    fetchCategories();
-    fetchUsers();
-  }, []);
-
-  const fetchTools = async () => {
+  const fetchTools = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -116,9 +110,9 @@ export default function ToolsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterCategory, filterStatus, searchTerm]);
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('tool_categories')
@@ -130,9 +124,9 @@ export default function ToolsPage() {
     } catch (err) {
       console.error('Error fetching categories:', err);
     }
-  };
+  }, []);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -146,7 +140,13 @@ export default function ToolsPage() {
     } catch (err) {
       console.error('Error fetching users:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchTools();
+    fetchCategories();
+    fetchUsers();
+  }, [fetchTools, fetchCategories, fetchUsers]);
 
   const borrowTool = async (e: React.FormEvent) => {
     e.preventDefault();
