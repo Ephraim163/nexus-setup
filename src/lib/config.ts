@@ -9,13 +9,16 @@ export interface LowBandwidthConfig {
 }
 
 export const getConfig = (): LowBandwidthConfig => {
-  // Check if we're in a low-bandwidth environment
-  const isLowBandwidth = process.env.NODE_ENV === 'production' && 
-    (navigator.connection?.effectiveType === '2g' || 
-     navigator.connection?.effectiveType === '3g')
+  // Guard against SSR where navigator/window are undefined
+  const hasNavigator = typeof navigator !== 'undefined'
+  const isLowBandwidth = process.env.NODE_ENV === 'production' &&
+    hasNavigator && (
+      navigator.connection?.effectiveType === '2g' ||
+      navigator.connection?.effectiveType === '3g'
+    )
   
-  // Check if we're offline
-  const isOffline = !navigator.onLine
+  // Check if we're offline (default to online on server)
+  const isOffline = hasNavigator ? !navigator.onLine : false
   
   if (isOffline) {
     return {
@@ -85,14 +88,19 @@ export const getEnvironmentConfig = () => {
 // Feature flags for progressive enhancement
 export const getFeatureFlags = () => {
   const config = getConfig()
+  const hasWindow = typeof window !== 'undefined'
+  const hasNavigator = typeof navigator !== 'undefined'
   
   return {
-    enableOfflineStorage: config.enableOfflineMode && 'indexedDB' in window,
-    enableServiceWorker: 'serviceWorker' in navigator,
-    enablePushNotifications: 'PushManager' in window,
-    enableBackgroundSync: 'serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype,
-    enableWebRTC: 'RTCPeerConnection' in window,
-    enableWebGL: 'WebGLRenderingContext' in window
+    enableOfflineStorage: config.enableOfflineMode && hasWindow && 'indexedDB' in window,
+    enableServiceWorker: hasNavigator && 'serviceWorker' in navigator,
+    enablePushNotifications: hasWindow && 'PushManager' in window,
+    enableBackgroundSync: hasNavigator && hasWindow &&
+      'serviceWorker' in navigator &&
+      'ServiceWorkerRegistration' in window &&
+      'sync' in (window as any).ServiceWorkerRegistration.prototype,
+    enableWebRTC: hasWindow && 'RTCPeerConnection' in window,
+    enableWebGL: hasWindow && 'WebGLRenderingContext' in window
   }
 }
 
