@@ -21,7 +21,7 @@ export default function InvestorLeadForm({ isOpen, onClose, type = 'investor' }:
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error' | 'duplicate' | 'duplicate_email' | 'duplicate_name'>('idle');
   
-  const supabase = createSupabaseClient();
+  // Supabase client is created lazily inside submit handler after env checks
 
   // Dynamic content based on form type
   const isDemoRequest = type === 'demo';
@@ -60,6 +60,7 @@ export default function InvestorLeadForm({ isOpen, onClose, type = 'investor' }:
       }
 
       console.log('✅ Supabase configured, attempting to connect...');
+      const supabase = createSupabaseClient();
       
       // Check for existing investor with same name or email
       console.log('🔍 Checking for existing investor...');
