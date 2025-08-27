@@ -34,7 +34,14 @@ interface Widget {
   id: string;
   type: 'CHART' | 'METRIC' | 'TABLE' | 'ALERT' | 'PROGRESS';
   title: string;
-  data: Record<string, unknown>;
+  data: {
+    value?: number | string;
+    change?: string;
+    trend?: string;
+    percentage?: number;
+    current?: number | string;
+    target?: number | string;
+  };
   config: Record<string, unknown>;
   position: { x: number; y: number; width: number; height: number };
 }
@@ -385,8 +392,8 @@ export default function VisualizationPage() {
                       <div className="space-y-2 mb-4">
                         <div className="text-2xl font-bold text-gray-900">{widget.data.value}</div>
                         <div className="flex items-center space-x-2">
-                          <span className={`text-sm ${getTrendColor(widget.data.trend)}`}>
-                            {getTrendIcon(widget.data.trend)} {widget.data.change}
+                          <span className={`text-sm ${getTrendColor(widget.data.trend || 'unknown')}`}>
+                            {getTrendIcon(widget.data.trend || 'unknown')} {widget.data.change || ''}
                           </span>
                         </div>
                       </div>

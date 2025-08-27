@@ -203,17 +203,19 @@ export default function ReportsPage() {
   ): ReportData => {
     // Process documents
     const docByStatus = documents.reduce((acc: Record<string, number>, doc) => {
-      acc[doc.status] = (acc[doc.status] || 0) + 1;
+      const key = doc.status || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const docByCategory = documents.reduce((acc: Record<string, number>, doc) => {
-      acc[doc.category] = (acc[doc.category] || 0) + 1;
+      const key = doc.category || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const docByMonth = documents.reduce((acc: Record<string, number>, doc) => {
-      const month = new Date(doc.uploaded_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const month = new Date(doc.uploaded_at || '').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -234,17 +236,19 @@ export default function ReportsPage() {
 
     // Process work orders
     const woByStatus = workOrders.reduce((acc: Record<string, number>, wo) => {
-      acc[wo.status] = (acc[wo.status] || 0) + 1;
+      const key = wo.status || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const woByPriority = workOrders.reduce((acc: Record<string, number>, wo) => {
-      acc[wo.priority] = (acc[wo.priority] || 0) + 1;
+      const key = wo.priority || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const woByMonth = workOrders.reduce((acc: Record<string, number>, wo) => {
-      const month = new Date(wo.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const month = new Date(wo.created_at || '').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -254,12 +258,14 @@ export default function ReportsPage() {
 
     // Process inspections
     const inspByType = inspections.reduce((acc: Record<string, number>, insp) => {
-      acc[insp.type] = (acc[insp.type] || 0) + 1;
+      const key = insp.type || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const inspByStatus = inspections.reduce((acc: Record<string, number>, insp) => {
-      acc[insp.status] = (acc[insp.status] || 0) + 1;
+      const key = insp.status || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
@@ -269,7 +275,7 @@ export default function ReportsPage() {
       : 0;
 
     const inspByMonth = inspections.reduce((acc: Record<string, number>, insp) => {
-      const month = new Date(insp.requested_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const month = new Date(insp.requested_at || '').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       acc[month] = (acc[month] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -281,16 +287,18 @@ export default function ReportsPage() {
 
     // Process parts
     const partsByStatus = parts.reduce((acc: Record<string, number>, part) => {
-      acc[part.status] = (acc[part.status] || 0) + 1;
+      const key = part.status || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const partsByCategory = parts.reduce((acc: Record<string, number>, part) => {
-      acc[part.category] = (acc[part.category] || 0) + 1;
+      const key = part.category || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
-    const lowStockParts = parts.filter((part) => part.quantity <= part.min_quantity).length;
+    const lowStockParts = parts.filter((part) => (part.quantity || 0) <= (part.min_quantity || 0)).length;
     const expiringParts = parts.filter((part) => {
       if (!part.expiration_date) return false;
       const expDate = new Date(part.expiration_date);
@@ -303,12 +311,14 @@ export default function ReportsPage() {
 
     // Process tools
     const toolsByStatus = tools.reduce((acc: Record<string, number>, tool) => {
-      acc[tool.status] = (acc[tool.status] || 0) + 1;
+      const key = tool.status || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const toolsByCategory = tools.reduce((acc: Record<string, number>, tool) => {
-      acc[tool.category] = (acc[tool.category] || 0) + 1;
+      const key = tool.category || 'UNKNOWN'
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 

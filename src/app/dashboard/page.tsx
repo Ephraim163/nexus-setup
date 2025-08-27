@@ -89,6 +89,7 @@ export default function Dashboard() {
         removeEventListener: (type: string, listener: () => void) => void
       }
       const connection = (navigator as unknown as { connection?: ConnectionLike }).connection
+      if (!connection) return
       
       const updateConnectionQuality = () => {
         if (connection.effectiveType === '4g' || connection.effectiveType === '5g') {
@@ -101,9 +102,9 @@ export default function Dashboard() {
       }
       
       updateConnectionQuality()
-      connection.addEventListener('change', updateConnectionQuality)
+      connection.addEventListener?.('change', updateConnectionQuality)
       
-      return () => connection.removeEventListener('change', updateConnectionQuality)
+      return () => connection.removeEventListener?.('change', updateConnectionQuality)
     }
   }, [])
 
