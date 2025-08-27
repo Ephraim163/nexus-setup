@@ -1,15 +1,15 @@
 # Supabase Configuration
-# Copy this to .env.local and fill in your actual values
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url_here
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+# GitHub Integration
+GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
+GITHUB_APP_ID=your_github_app_id
+GITHUB_PRIVATE_KEY=your_github_private_key
 
-# Example format:
-# NEXT_PUBLIC_SUPABASE_URL=https://abcdefghijklmnop.supabase.co
-# NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+# Optional: GitHub Enterprise (if using GitHub Enterprise)
+# GITHUB_API_BASE_URL=https://github.yourcompany.com/api/v3
 
-# To get these values:
-# 1. Go to [supabase.com](https://supabase.com) and create a new project
-# 2. In your project dashboard, go to Settings → API
-# 3. Copy the "Project URL" and "anon public" key
-# 4. Paste them in your .env.local file
+# Environment
+NODE_ENV=development
