@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 
 export async function createSupabaseServer() {
   try {
-    // Ensure proper typing; awaiting is safe even if cookies() is sync
+    // In Next 15, cookies() returns a Promise
     const cookieStore = await cookies()
     
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -18,8 +18,15 @@ export async function createSupabaseServer() {
         getAll() {
           return cookieStore.getAll()
         },
-        setAll() {
-          // No-op in server components; session is refreshed via middleware
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            )
+          } catch {
+            // The `setAll` method was called from a Server Component.
+            // This can be ignored if you have middleware refreshing user sessions.
+          }
         },
       },
     })

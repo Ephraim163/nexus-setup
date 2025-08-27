@@ -155,8 +155,8 @@ export default function AnalyticsPage() {
     );
 
     const partsReplenishmentNeeded = parts
-      .filter(part => part.quantity <= (part.min_quantity || 0))
-      .map(part => part.part_number || part.id)
+      .filter(part => (part.quantity || 0) <= (part.min_quantity || 0))
+      .map(part => (part.part_number || String(part.id)))
       .slice(0, 5);
 
     const toolsCalibrationDue = tools
@@ -167,7 +167,8 @@ export default function AnalyticsPage() {
         const daysUntilCalibration = Math.ceil((calDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         return daysUntilCalibration <= 7;
       })
-      .map(tool => tool.tool_number || tool.id)
+      .map(tool => (tool.tool_number ?? tool.id ?? ''))
+      .filter((v): v is string => v !== '')
       .slice(0, 5);
 
     const estimatedCosts = [
@@ -205,9 +206,9 @@ export default function AnalyticsPage() {
     ];
 
     const partsDemand = parts
-      .filter(part => part.quantity <= (part.min_quantity || 0) * 1.5)
+      .filter(part => (part.quantity || 0) <= ((part.min_quantity || 0) * 1.5))
       .map(part => ({
-        part: part.part_number || part.id,
+        part: (part.part_number || String(part.id)),
         currentStock: part.quantity || 0,
         predictedDemand: Math.round((part.quantity || 0) * 1.2),
         reorderPoint: part.min_quantity || 0
