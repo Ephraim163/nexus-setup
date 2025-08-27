@@ -1,12 +1,7 @@
-name: Supabase TypeGen (optional)
+name: Supabase TypeGen (manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ "master", "main" ]
-    paths:
-      - 'sql/**'
-      - 'supabase/**'
 
 jobs:
   typegen:
