@@ -1,0 +1,15 @@
+# Supabase Configuration
+# Copy this to .env.local and fill in your actual values
+
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url_here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+
+# Example format:
+# NEXT_PUBLIC_SUPABASE_URL=https://abcdefghijklmnop.supabase.co
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+# To get these values:
+# 1. Go to [supabase.com](https://supabase.com) and create a new project
+# 2. In your project dashboard, go to Settings → API
+# 3. Copy the "Project URL" and "anon public" key
+# 4. Paste them in your .env.local file

@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance Bay - Technician Search & Execute | CloudHangar Nexus</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            color: #64748b;
+        }
+        
+        .search-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        #searchInput {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        #searchInput:focus {
+            border-color: #3b82f6;
+        }
+        
+        #searchBtn {
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        #searchBtn:hover {
+            background: #2563eb;
+        }
+        
+        .search-hint {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        
+        .results-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .status-group {
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .status-group:last-child {
+            border-bottom: none;
+        }
+        
+        .status-header {
+            background: #f1f5f9;
+            padding: 16px 20px;
+            font-weight: 600;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .status-count {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .task-list {
+            padding: 0;
+        }
+        
+        .task-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .task-item:hover {
+            background: #f8fafc;
+        }
+        
+        .task-item:last-child {
+            border-bottom: none;
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        
+        .task-title {
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+        
+        .task-id {
+            font-size: 12px;
+            color: #64748b;
+            font-family: monospace;
+        }
+        
+        .task-meta {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .task-aircraft {
+            color: #059669;
+            font-weight: 500;
+        }
+        
+        .task-priority {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .priority-critical { background: #fef2f2; color: #dc2626; }
+        .priority-high { background: #fef3c7; color: #d97706; }
+        .priority-medium { background: #dbeafe; color: #2563eb; }
+        .priority-low { background: #dcfce7; color: #059669; }
+        
+        .task-badges {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .badge-inspection {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .badge-rii {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+        
+        .task-description {
+            color: #475569;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 12px;
+            color: #64748b;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+        
+        .empty-state h3 {
+            margin-bottom: 8px;
+            color: #475569;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .task-drawer {
+            position: fixed;
+            top: 0;
+            right: -500px;
+            width: 500px;
+            height: 100vh;
+            background: white;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        .task-drawer.open {
+            right: 0;
+        }
+        
+        .drawer-header {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .drawer-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #64748b;
+        }
+        
+        .drawer-content {
+            padding: 20px;
+        }
+        
+        .drawer-section {
+            margin-bottom: 24px;
+        }
+        
+        .drawer-section h3 {
+            margin-bottom: 12px;
+            color: #0f172a;
+            font-size: 16px;
+        }
+        
+        .step-item {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .step-text {
+            flex: 1;
+        }
+        
+        .step-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-pending { background: #f1f5f9; color: #64748b; }
+        .status-completed { background: #dcfce7; color: #059669; }
+        .status-skipped { background: #fef3c7; color: #d97706; }
+        
+        .step-action {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+        
+        .step-action:hover {
+            background: #2563eb;
+        }
+        
+        .step-action:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        
+        .reference-item {
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        
+        .reference-type {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+        
+        .parts-item, .chemicals-item {
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        
+        .signature-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .signature-content {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        .signature-content h3 {
+            margin-bottom: 16px;
+            color: #0f172a;
+        }
+        
+        .signature-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 16px;
+        }
+        
+        .signature-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        
+        .btn-secondary {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .task-drawer {
+                width: 100%;
+                right: -100%;
+            }
+            
+            .search-input {
+                flex-direction: column;
+            }
+            
+            .task-meta {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🛠️ Maintenance Bay - Technician Search & Execute</h1>
+            <p>Search for aircraft by MSN or Tail Registration to find assigned tasks</p>
+        </div>
+        
+        <!-- Search Section -->
+        <div class="search-section">
+            <div class="search-input">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Enter MSN (e.g., 12345) or Tail Registration (e.g., A6-ABC)"
+                    autocomplete="off"
+                >
+                <button id="searchBtn">🔍 Search</button>
+            </div>
+            <div class="search-hint">
+                💡 <strong>Smart Detection:</strong> Numeric input → MSN search, Alphanumeric with hyphen → Tail search
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="results" class="results-section">
+            <div class="empty-state">
+                <h3>Ready to Search</h3>
+                <p>Enter an MSN or Tail Registration above to find maintenance tasks</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Task Drawer -->
+    <div id="taskDrawer" class="task-drawer">
+        <div class="drawer-header">
+            <h2 id="drawerTitle">Task Details</h2>
+            <button class="drawer-close" onclick="closeTaskDrawer()">&times;</button>
+        </div>
+        <div class="drawer-content" id="drawerContent">
+            <!-- Content will be populated dynamically -->
+        </div>
+    </div>
+    
+    <!-- Signature Modal -->
+    <div id="signatureModal" class="signature-modal">
+        <div class="signature-content">
+            <h3>Digital Signature Required</h3>
+            <p>Please enter your name to sign this task step:</p>
+            <input 
+                type="text" 
+                id="signatureInput" 
+                class="signature-input" 
+                placeholder="Enter your full name"
+                autocomplete="off"
+            >
+            <div class="signature-buttons">
+                <button class="btn-secondary" onclick="closeSignatureModal()">Cancel</button>
+                <button class="btn-primary" onclick="submitSignature()">Sign & Complete</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Supabase configuration
+        const SUPABASE_URL = 'https://uplnaowgequoqmyigqbx.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbG5hb3dnZXF1b3FteWlncWJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzUyNzI5NzQsImV4cCI6MjA1MDg0ODk3NH0.Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8';
+        
+        let supabase;
+        let currentUser = null;
+        let searchTimeout = null;
+        let currentTask = null;
+        let currentStep = null;
+        
+        // Initialize Supabase
+        async function initSupabase() {
+            try {
+                supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                
+                // Check authentication
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    currentUser = user;
+                    console.log('Authenticated user:', user.email);
+                } else {
+                    console.log('No authenticated user');
+                }
+            } catch (error) {
+                console.error('Error initializing Supabase:', error);
+                showError('Failed to initialize database connection');
+            }
+        }
+        
+        // Smart search detection
+        function detectSearchType(input) {
+            const trimmed = input.trim();
+            if (/^\d+$/.test(trimmed)) {
+                return { type: 'msn', value: trimmed };
+            } else if (/^[A-Z0-9-]+$/.test(trimmed)) {
+                return { type: 'tail', value: trimmed };
+            }
+            return { type: 'both', value: trimmed };
+        }
+        
+        // Debounced search
+        function debounceSearch(input) {
+            if (searchTimeout) {
+                clearTimeout(searchTimeout);
+            }
+            
+            searchTimeout = setTimeout(() => {
+                performSearch(input);
+            }, 300);
+        }
+        
+        // Perform search
+        async function performSearch(input) {
+            if (!input.trim()) {
+                showEmptyState();
+                return;
+            }
+            
+            showLoading();
+            
+            try {
+                const searchType = detectSearchType(input);
+                let data, error;
+                
+                if (searchType.type === 'msn') {
+                    const result = await supabase.rpc('search_tasks_by_aircraft', { msn: searchType.value, tail: null });
+                    data = result.data;
+                    error = result.error;
+                } else if (searchType.type === 'tail') {
+                    const result = await supabase.rpc('search_tasks_by_aircraft', { msn: null, tail: searchType.value });
+                    data = result.data;
+                    error = result.error;
+                } else {
+                    const result = await supabase.rpc('search_tasks_by_aircraft', { msn: input, tail: input });
+                    data = result.data;
+                    error = result.error;
+                }
+                
+                if (error) throw error;
+                
+                displayResults(data || []);
+                
+            } catch (error) {
+                console.error('Search error:', error);
+                showError('Search failed: ' + error.message);
+            }
+        }
+        
+        // Display search results
+        function displayResults(tasks) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (!tasks || tasks.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No Tasks Found</h3>
+                        <p>No maintenance tasks found for the specified aircraft</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Group tasks by status
+            const groupedTasks = groupTasksByStatus(tasks);
+            
+            let html = '';
+            
+            // Define status order and colors
+            const statusOrder = ['READY', 'IN_WORK', 'AWAITING_INSPECTION', 'BLOCKED'];
+            const statusLabels = {
+                'READY': 'Ready for Technician',
+                'IN_WORK': 'In Progress',
+                'AWAITING_INSPECTION': 'Awaiting Inspection',
+                'BLOCKED': 'Blocked'
+            };
+            
+            statusOrder.forEach(status => {
+                if (groupedTasks[status] && groupedTasks[status].length > 0) {
+                    html += `
+                        <div class="status-group">
+                            <div class="status-header">
+                                ${statusLabels[status]}
+                                <span class="status-count">${groupedTasks[status].length}</span>
+                            </div>
+                            <div class="task-list">
+                                ${groupedTasks[status].map(task => createTaskHTML(task)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            resultsDiv.innerHTML = html;
+            
+            // Add click handlers
+            document.querySelectorAll('.task-item').forEach(item => {
+                item.addEventListener('click', () => openTaskDrawer(item.dataset.taskId));
+            });
+        }
+        
+        // Group tasks by status
+        function groupTasksByStatus(tasks) {
+            const grouped = {};
+            tasks.forEach(task => {
+                if (!grouped[task.status]) {
+                    grouped[task.status] = [];
+                }
+                grouped[task.status].push(task);
+            });
+            return grouped;
+        }
+        
+        // Create task HTML
+        function createTaskHTML(task) {
+            const priorityClass = `priority-${task.priority.toLowerCase()}`;
+            const badges = [];
+            
+            if (task.requires_inspection) {
+                badges.push('<span class="badge badge-inspection">Requires Inspection</span>');
+            }
+            if (task.rii_required) {
+                badges.push('<span class="badge badge-rii">RII Required</span>');
+            }
+            
+            return `
+                <div class="task-item" data-task-id="${task.id}">
+                    <div class="task-header">
+                        <div>
+                            <div class="task-title">${escapeHtml(task.title)}</div>
+                            <div class="task-id">${task.id.substring(0, 8)}...</div>
+                        </div>
+                        <div class="task-priority ${priorityClass}">${task.priority}</div>
+                    </div>
+                    
+                    <div class="task-meta">
+                        <span class="task-aircraft">✈️ ${task.aircraft_msn || 'N/A'} / ${task.tail_number || 'N/A'}</span>
+                        <span>📅 ${formatDate(task.updated_at)}</span>
+                    </div>
+                    
+                    ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                    
+                    <div class="task-badges">
+                        ${badges.join('')}
+                    </div>
+                    
+                    <div class="task-footer">
+                        <span>Next: ${getNextStepText(task)}</span>
+                        <span>Updated: ${formatRelativeTime(task.updated_at)}</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Get next step text
+        function getNextStepText(task) {
+            switch (task.status) {
+                case 'READY': return 'Start work';
+                case 'IN_WORK': return 'Complete steps';
+                case 'AWAITING_INSPECTION': return 'Wait for inspection';
+                case 'BLOCKED': return 'Resolve blockage';
+                default: return 'Review task';
+            }
+        }
+        
+        // Open task drawer
+        async function openTaskDrawer(taskId) {
+            try {
+                const { data: task, error } = await supabase
+                    .from('tasks')
+                    .select(`
+                        *,
+                        task_steps(*),
+                        signoffs(*),
+                        task_references(*),
+                        parts_used(*),
+                        chemicals_used(*)
+                    `)
+                    .eq('id', taskId)
+                    .single();
+                
+                if (error) throw error;
+                
+                currentTask = task;
+                displayTaskDetails(task);
+                document.getElementById('taskDrawer').classList.add('open');
+                
+            } catch (error) {
+                console.error('Error loading task details:', error);
+                showError('Failed to load task details');
+            }
+        }
+        
+        // Display task details in drawer
+        function displayTaskDetails(task) {
+            document.getElementById('drawerTitle').textContent = task.title;
+            
+            const content = document.getElementById('drawerContent');
+            
+            content.innerHTML = `
+                <div class="drawer-section">
+                    <h3>Task Information</h3>
+                    <p><strong>Status:</strong> ${task.status}</p>
+                    <p><strong>Priority:</strong> ${task.priority}</p>
+                    <p><strong>Aircraft:</strong> ${task.aircraft_msn} / ${task.tail_number}</p>
+                    <p><strong>Description:</strong> ${task.description || 'No description'}</p>
+                </div>
+                
+                <div class="drawer-section">
+                    <h3>Task Steps</h3>
+                    ${task.task_steps ? task.task_steps.map(step => createStepHTML(step)).join('') : '<p>No steps defined</p>'}
+                </div>
+                
+                <div class="drawer-section">
+                    <h3>References</h3>
+                    ${task.task_references ? task.task_references.map(ref => createReferenceHTML(ref)).join('') : '<p>No references</p>'}
+                </div>
+                
+                <div class="drawer-section">
+                    <h3>Parts Used</h3>
+                    ${task.parts_used ? task.parts_used.map(part => createPartHTML(part)).join('') : '<p>No parts recorded</p>'}
+                </div>
+                
+                <div class="drawer-section">
+                    <h3>Chemicals Used</h3>
+                    ${task.chemicals_used ? task.chemicals_used.map(chem => createChemicalHTML(chem)).join('') : '<p>No chemicals recorded</p>'}
+                </div>
+            `;
+            
+            // Add event listeners for step actions
+            document.querySelectorAll('.step-action').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const stepId = e.target.dataset.stepId;
+                    const action = e.target.dataset.action;
+                    handleStepAction(stepId, action);
+                });
+            });
+        }
+        
+        // Create step HTML
+        function createStepHTML(step) {
+            const statusClass = `status-${step.status.toLowerCase()}`;
+            const actionButton = step.status === 'PENDING' ? 
+                `<button class="step-action" data-step-id="${step.id}" data-action="complete">Complete Step</button>` : '';
+            
+            return `
+                <div class="step-item">
+                    <div class="step-text">${step.step_no}. ${escapeHtml(step.text)}</div>
+                    <div>
+                        <span class="step-status ${statusClass}">${step.status}</span>
+                        ${actionButton}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Create reference HTML
+        function createReferenceHTML(ref) {
+            return `
+                <div class="reference-item">
+                    <span class="reference-type">${ref.ref_type}</span>: ${ref.ref_code} Rev ${ref.ref_rev || 'N/A'}
+                </div>
+            `;
+        }
+        
+        // Create part HTML
+        function createPartHTML(part) {
+            return `
+                <div class="parts-item">
+                    <strong>${part.part_no}</strong> - Qty: ${part.qty}
+                    ${part.serial_no ? ` - S/N: ${part.serial_no}` : ''}
+                    ${part.batch_lot ? ` - Batch: ${part.batch_lot}` : ''}
+                </div>
+            `;
+        }
+        
+        // Create chemical HTML
+        function createChemicalHTML(chem) {
+            return `
+                <div class="chemicals-item">
+                    <strong>${chem.chemical_name}</strong> - ${chem.qty} ${chem.unit}
+                    ${chem.spec_ref ? ` - Spec: ${chem.spec_ref}` : ''}
+                    ${chem.batch_lot ? ` - Batch: ${chem.batch_lot}` : ''}
+                </div>
+            `;
+        }
+        
+        // Handle step action
+        function handleStepAction(stepId, action) {
+            if (action === 'complete') {
+                currentStep = stepId;
+                openSignatureModal();
+            }
+        }
+        
+        // Open signature modal
+        function openSignatureModal() {
+            document.getElementById('signatureModal').style.display = 'flex';
+            document.getElementById('signatureInput').focus();
+        }
+        
+        // Close signature modal
+        function closeSignatureModal() {
+            document.getElementById('signatureModal').style.display = 'none';
+            document.getElementById('signatureInput').value = '';
+            currentStep = null;
+        }
+        
+        // Submit signature
+        async function submitSignature() {
+            const signature = document.getElementById('signatureInput').value.trim();
+            
+            if (!signature) {
+                alert('Please enter your name to sign');
+                return;
+            }
+            
+            try {
+                // Update step status
+                const { error: stepError } = await supabase
+                    .from('task_steps')
+                    .update({ 
+                        status: 'COMPLETED',
+                        performed_by: currentUser?.id,
+                        performed_at: new Date().toISOString()
+                    })
+                    .eq('id', currentStep);
+                
+                if (stepError) throw stepError;
+                
+                // Create signoff
+                const { error: signoffError } = await supabase
+                    .from('signoffs')
+                    .insert({
+                        org_id: currentTask.org_id,
+                        task_id: currentTask.id,
+                        step_id: currentStep,
+                        role: 'TECH',
+                        signed_by: currentUser?.id,
+                        remarks: `Step completed by ${signature}`
+                    });
+                
+                if (signoffError) throw signoffError;
+                
+                closeSignatureModal();
+                
+                // Refresh task details
+                await openTaskDrawer(currentTask.id);
+                
+                // Show success message
+                showSuccess('Step completed successfully!');
+                
+            } catch (error) {
+                console.error('Error completing step:', error);
+                showError('Failed to complete step: ' + error.message);
+            }
+        }
+        
+        // Close task drawer
+        function closeTaskDrawer() {
+            document.getElementById('taskDrawer').classList.remove('open');
+            currentTask = null;
+        }
+        
+        // Show loading state
+        function showLoading() {
+            document.getElementById('results').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching for tasks...</p>
+                </div>
+            `;
+        }
+        
+        // Show empty state
+        function showEmptyState() {
+            document.getElementById('results').innerHTML = `
+                <div class="empty-state">
+                    <h3>Ready to Search</h3>
+                    <p>Enter an MSN or Tail Registration above to find maintenance tasks</p>
+                </div>
+            `;
+        }
+        
+        // Show error
+        function showError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="error">
+                    <strong>Error:</strong> ${message}
+                </div>
+            `;
+        }
+        
+        // Show success message
+        function showSuccess(message) {
+            // Simple success notification
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #059669;
+                color: white;
+                padding: 16px;
+                border-radius: 6px;
+                z-index: 3000;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function formatRelativeTime(dateString) {
+            const now = new Date();
+            const date = new Date(dateString);
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            return `${diffDays}d ago`;
+        }
+        
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            initSupabase();
+            
+            // Search input events
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            
+            searchInput.addEventListener('input', (e) => {
+                debounceSearch(e.target.value);
+            });
+            
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    performSearch(e.target.value);
+                }
+            });
+            
+            searchBtn.addEventListener('click', () => {
+                performSearch(searchInput.value);
+            });
+            
+            // Close drawer when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.task-drawer') && !e.target.closest('.task-item')) {
+                    closeTaskDrawer();
+                }
+            });
+            
+            // Close signature modal when clicking outside
+            document.getElementById('signatureModal').addEventListener('click', (e) => {
+                if (e.target.id === 'signatureModal') {
+                    closeSignatureModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
