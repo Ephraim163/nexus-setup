@@ -775,7 +775,7 @@ export default function Demo() {
                </div>
                
                <div className="text-center">
-                 <p className="text-sm text-slate-600 mb-2">Click "Launch Demo" above to see the full interface</p>
+                 <p className="text-sm text-slate-600 mb-2">Click &quot;Launch Demo&quot; above to see the full interface</p>
                  <div className="flex justify-center space-x-1">
                    {workspaces.map((_, index) => (
                      <div

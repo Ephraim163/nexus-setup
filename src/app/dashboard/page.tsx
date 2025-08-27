@@ -83,7 +83,12 @@ export default function Dashboard() {
   // Optimized connection quality detection
   const checkConnectionQuality = useCallback(() => {
     if ('connection' in navigator) {
-      const connection = (navigator as any).connection
+      type ConnectionLike = {
+        effectiveType?: string
+        addEventListener: (type: string, listener: () => void) => void
+        removeEventListener: (type: string, listener: () => void) => void
+      }
+      const connection = (navigator as unknown as { connection?: ConnectionLike }).connection
       
       const updateConnectionQuality = () => {
         if (connection.effectiveType === '4g' || connection.effectiveType === '5g') {

@@ -100,11 +100,16 @@ export default function AnalyticsPage() {
     }
   };
 
+  type WorkOrderLite = { id?: string; created_at: string }
+  type InspectionLite = { id?: string; requested_at: string }
+  type PartLite = { id?: string; part_number?: string; quantity?: number; min_quantity?: number }
+  type ToolLite = { id?: string; tool_number?: string; next_calibration_date?: string }
+
   const processAnalyticsData = (
-    workOrders: any[],
-    inspections: any[],
-    parts: any[],
-    tools: any[]
+    workOrders: WorkOrderLite[],
+    inspections: InspectionLite[],
+    parts: PartLite[],
+    tools: ToolLite[]
   ): AnalyticsData => {
     // Generate monthly trends
     const months = [];
