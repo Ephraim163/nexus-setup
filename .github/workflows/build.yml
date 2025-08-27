@@ -1,0 +1,42 @@
+name: CI / build
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Enable Corepack (yarn/pnpm support)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack prepare pnpm@latest --activate
+            pnpm i --frozen-lockfile || pnpm i
+          elif [ -f yarn.lock ]; then
+            corepack prepare yarn@stable --activate
+            yarn install --frozen-lockfile || yarn install
+          elif [ -f package-lock.json ]; then
+            npm ci || npm i --no-fund --no-audit
+          else
+            npm i --no-fund --no-audit
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck || yarn typecheck || pnpm typecheck
+
