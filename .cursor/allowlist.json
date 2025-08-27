@@ -1,0 +1,18 @@
+{
+  "allow": [
+    "01_Core_Schema/sql/**",
+    "01_Workspace_SystemDesign/**",
+    "05_Operations_Technical/**",
+    "src/**",
+    ".github/workflows/build.yml",
+    ".github/pull_request_template.md",
+    "tsconfig.ci.json",
+    "package.json"
+  ],
+  "deny": [
+    ".github/workflows/supabase-typegen.yml",
+    ".github/workflows/**typegen**.yml"
+  ],
+  "kill_switch_file": ".cursor/STOP_AGENT"
+}
+
