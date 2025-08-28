@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Aviation - Purchase Order Form</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .form-container {
+            padding: 40px;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+            padding: 25px;
+            border: 1px solid #e1e8ed;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+
+        .form-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 12px 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .required {
+            color: #e74c3c;
+            margin-left: 4px;
+        }
+
+        .priority-high {
+            border-color: #e74c3c;
+            background: #fdf2f2;
+        }
+
+        .priority-medium {
+            border-color: #f39c12;
+            background: #fef9e7;
+        }
+
+        .priority-low {
+            border-color: #27ae60;
+            background: #f0f9f4;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-draft { background: #ecf0f1; color: #7f8c8d; }
+        .status-approved { background: #d5f4e6; color: #27ae60; }
+        .status-in-progress { background: #fef9e7; color: #f39c12; }
+        .status-completed { background: #d5f4e6; color: #27ae60; }
+        .status-cancelled { background: #fdf2f2; color: #e74c3c; }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(39, 174, 96, 0.3);
+        }
+
+        .form-actions {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid #e1e8ed;
+        }
+
+        .info-box {
+            background: #e8f4fd;
+            border: 1px solid #b3d9f2;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-box h4 {
+            color: #2980b9;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #34495e;
+            line-height: 1.6;
+        }
+
+        .compliance-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .compliance-note strong {
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .form-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Purchase Order Form</h1>
+            <p>Create a new Purchase Order to initiate maintenance work</p>
+        </div>
+
+        <div class="form-container">
+            <div class="info-box">
+                <h4>📋 Workflow Information</h4>
+                <p><strong>Planner → PO → Work Order → Engineer → Technicians → Inspector</strong></p>
+                <p>All maintenance work must originate from an approved Purchase Order for compliance with EASA Part-145 and FAA regulations.</p>
+            </div>
+
+            <form id="poForm">
+                <!-- Basic Information Section -->
+                <div class="form-section">
+                    <h3>📝 Basic Information</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="title">Title <span class="required">*</span></label>
+                            <input type="text" id="title" name="title" required placeholder="e.g., A320 Landing Gear Inspection">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="priority">Priority <span class="required">*</span></label>
+                            <select id="priority" name="priority" required>
+                                <option value="">Select Priority</option>
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                                <option value="CRITICAL">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="description">Description</label>
+                        <textarea id="description" name="description" placeholder="Detailed description of the maintenance work required..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Aircraft Information Section -->
+                <div class="form-section">
+                    <h3>✈️ Aircraft Information</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="aircraft_msn">Aircraft MSN</label>
+                            <input type="text" id="aircraft_msn" name="aircraft_msn" placeholder="e.g., 12345">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="tail_number">Tail Number</label>
+                            <input type="text" id="tail_number" name="tail_number" placeholder="e.g., A6-ABC">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Information Section -->
+                <div class="form-section">
+                    <h3>💰 Financial Information</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="estimated_cost">Estimated Cost</label>
+                            <input type="number" id="estimated_cost" name="estimated_cost" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="currency">Currency</label>
+                            <select id="currency" name="currency">
+                                <option value="USD" selected>USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                                <option value="AED">AED</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="approved_budget">Approved Budget</label>
+                        <input type="number" id="approved_budget" name="approved_budget" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                </div>
+
+                <!-- Dates Section -->
+                <div class="form-section">
+                    <h3>📅 Important Dates</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="requested_date">Requested Date <span class="required">*</span></label>
+                            <input type="date" id="requested_date" name="requested_date" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="required_by_date">Required By Date</label>
+                            <input type="date" id="required_by_date" name="required_by_date">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Section -->
+                <div class="form-section">
+                    <h3>🔒 Compliance & Regulatory</h3>
+                    
+                    <div class="form-group full-width">
+                        <label for="compliance_notes">Compliance Notes</label>
+                        <textarea id="compliance_notes" name="compliance_notes" placeholder="Any specific compliance requirements or notes..."></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="regulatory_requirements">Regulatory Requirements</label>
+                        <select id="regulatory_requirements" name="regulatory_requirements" multiple>
+                            <option value="EASA_PART_145">EASA Part-145</option>
+                            <option value="FAA_PART_145">FAA Part-145</option>
+                            <option value="ICAO_DOC_9760">ICAO Doc 9760</option>
+                            <option value="GCAA_CAR_145">GCAA CAR-145</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="compliance-note">
+                    <strong>⚠️ Compliance Note:</strong> This Purchase Order will automatically create a linked Work Order when approved. All maintenance activities must be traceable to approved procurement for regulatory compliance.
+                </div>
+
+                <!-- Form Actions -->
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="saveDraft()">Save as Draft</button>
+                    <button type="button" class="btn btn-success" onclick="submitForApproval()">Submit for Approval</button>
+                    <button type="submit" class="btn btn-primary">Create Purchase Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Set default date to today
+        document.getElementById('requested_date').valueAsDate = new Date();
+
+        // Priority change handler
+        document.getElementById('priority').addEventListener('change', function() {
+            const priority = this.value;
+            const form = document.getElementById('poForm');
+            
+            // Remove existing priority classes
+            form.classList.remove('priority-high', 'priority-medium', 'priority-low');
+            
+            // Add new priority class
+            if (priority === 'HIGH' || priority === 'CRITICAL') {
+                form.classList.add('priority-high');
+            } else if (priority === 'MEDIUM') {
+                form.classList.add('priority-medium');
+            } else if (priority === 'LOW') {
+                form.classList.add('priority-low');
+            }
+        });
+
+        // Form submission handler
+        document.getElementById('poForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            createPurchaseOrder();
+        });
+
+        function saveDraft() {
+            const formData = new FormData(document.getElementById('poForm'));
+            formData.append('status', 'DRAFT');
+            
+            // Here you would typically save to database
+            console.log('Saving as draft...', Object.fromEntries(formData));
+            alert('Purchase Order saved as draft successfully!');
+        }
+
+        function submitForApproval() {
+            const formData = new FormData(document.getElementById('poForm'));
+            formData.append('status', 'PENDING_APPROVAL');
+            
+            // Here you would typically submit for approval
+            console.log('Submitting for approval...', Object.fromEntries(formData));
+            alert('Purchase Order submitted for approval successfully!');
+        }
+
+        function createPurchaseOrder() {
+            const formData = new FormData(document.getElementById('poForm'));
+            formData.append('status', 'DRAFT');
+            
+            // Here you would typically create the PO in the database
+            console.log('Creating Purchase Order...', Object.fromEntries(formData));
+            
+            // Simulate API call
+            setTimeout(() => {
+                alert('Purchase Order created successfully! A Work Order will be automatically created when this PO is approved.');
+                
+                // Reset form
+                document.getElementById('poForm').reset();
+                document.getElementById('requested_date').valueAsDate = new Date();
+                document.getElementById('poForm').classList.remove('priority-high', 'priority-medium', 'priority-low');
+            }, 1000);
+        }
+
+        // Auto-save functionality
+        let autoSaveTimer;
+        const formInputs = document.querySelectorAll('#poForm input, #poForm select, #poForm textarea');
+        
+        formInputs.forEach(input => {
+            input.addEventListener('input', function() {
+                clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(() => {
+                    console.log('Auto-saving form data...');
+                    // Here you would implement auto-save functionality
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
