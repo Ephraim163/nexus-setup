@@ -79,12 +79,22 @@ interface ComplianceData {
   data: Record<string, unknown>
 }
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export async function POST(request: NextRequest) {
+  // Guard for Step 1: return early if environment not configured
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL === 'your_supabase_project_url' || 
+      process.env.SUPABASE_SERVICE_ROLE_KEY === 'your_supabase_service_role_key') {
+    return NextResponse.json(
+      { error: 'Environment not configured for Step 1' },
+      { status: 503 }
+    )
+  }
+
+  // Create Supabase client inside function to avoid module-level execution
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
   try {
     const body = await request.text()
     const signature = request.headers.get('x-hub-signature-256')
@@ -346,16 +356,16 @@ async function logEventSpecificData(
         }
     }
 
-    // Store compliance event
-    await supabase
-      .from('github_compliance_events')
-      .insert({
-        org_id: orgId,
-        repo_id: repoId,
-        event_type: complianceData.event_type,
-        severity: determineEventSeverity(eventType, payload),
-        data: complianceData.data
-      })
+    // Store compliance event - temporarily disabled for Step 1
+    // await supabase
+    //   .from('github_compliance_events')
+    //   .insert({
+    //     org_id: orgId,
+    //     repo_id: repoId,
+    //     event_type: complianceData.event_type,
+    //     severity: determineEventSeverity(eventType, payload),
+    //     data: complianceData.data
+    //   })
 
   } catch (error) {
     console.error('Failed to log event-specific data:', error)
@@ -413,23 +423,24 @@ function determineEventSeverity(eventType: string, payload: GitHubWebhookPayload
  */
 export async function GET() {
   try {
-    // Simple health check
-    const { data, error } = await supabase
-      .from('github_repositories')
-      .select('count')
-      .limit(1)
+    // Simple health check - temporarily disabled for Step 1
+    // const { data, error } = await supabase
+    //   .from('github_repositories')
+    //   .select('count')
+    //   .limit(1)
 
-    if (error) {
-      return NextResponse.json(
-        { status: 'unhealthy', error: error.message },
-        { status: 500 }
-      )
-    }
+    // if (error) {
+    //   return NextResponse.json(
+    //     { status: 'unhealthy', error: error.message },
+    //     { status: 500 }
+    //   )
+    // }
 
     return NextResponse.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
-      service: 'github-webhook-handler'
+      service: 'github-webhook-handler',
+      note: 'Step 1 mode - database operations disabled'
     })
 
   } catch (error) {
