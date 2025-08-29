@@ -1,32 +1,47 @@
-name: Supabase Typegen (manual)
+name: Supabase Type Generation (Manual)
 
 on:
   workflow_dispatch: {}
 
 jobs:
-  typegen:
+  generate-types:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
-      - name: Generate types (requires SUPABASE_REF and SUPABASE_ACCESS_TOKEN secrets)
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+          
+      - name: Generate TypeScript types
         env:
           SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          # Force workflow update - ensure environment variables are loaded
+          echo "=== DEBUG: Environment Variables ==="
           echo "SUPABASE_REF: $SUPABASE_REF"
           echo "SUPABASE_ACCESS_TOKEN: ${SUPABASE_ACCESS_TOKEN:0:10}..."
+          echo "=== Installing dependencies ==="
           npm i --no-fund --no-audit
+          echo "=== Generating types ==="
           npx supabase gen types typescript --project-id "$SUPABASE_REF" --schema public > src/lib/database.types.ts
-      - name: Upload generated types artifact
+          echo "=== Types generated successfully ==="
+          
+      - name: Upload types artifact
         uses: actions/upload-artifact@v4
         with:
           name: database-types
           path: src/lib/database.types.ts
-      - name: Print summary
+          
+      - name: Success message
         run: |
-          echo "Types generated at src/lib/database.types.ts"
+          echo "✅ TypeScript types generated successfully!"
+          echo "📁 Location: src/lib/database.types.ts"
+          echo "📦 Artifact: database-types"
