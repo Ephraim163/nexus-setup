@@ -31,7 +31,7 @@ jobs:
           
           # Check project status (API-based, no DB connection needed)
           echo "📊 Checking project status..."
-          supabase projects show --project-ref $SUPABASE_REF
+          supabase projects list
           
           # For now, just validate the migration files
           echo "📋 Validating migration files..."
@@ -51,5 +51,8 @@ jobs:
           # List migration files
           echo "📁 Available migrations:"
           ls -la supabase/migrations/
+          
+          echo "📊 Migration file count:"
+          ls supabase/migrations/*.sql | wc -l
           
           echo "✅ Migration verification complete!"
