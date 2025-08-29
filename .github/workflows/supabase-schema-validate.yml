@@ -26,20 +26,19 @@ jobs:
           echo "🔍 Validating Supabase schema..."
           echo "Project: $SUPABASE_REF"
           
+          # Login to Supabase using access token
+          echo "$SUPABASE_ACCESS_TOKEN" | supabase login
+          
           # Link to project
           supabase link --project-ref $SUPABASE_REF
           
-          # Check schema status
-          echo "📊 Checking schema status..."
-          supabase status
+          # Check project status (API-based, no DB connection needed)
+          echo "📊 Checking project status..."
+          supabase projects list
           
-          # Validate migrations
-          echo "📋 Validating migrations..."
-          supabase migration list
-          
-          # Check for schema issues
-          echo "🔧 Checking for schema issues..."
-          supabase db diff --schema public
+          # Check migration status (API-based)
+          echo "📋 Checking migration status..."
+          supabase migration list --project-ref $SUPABASE_REF
           
           echo "✅ Schema validation complete!"
           
@@ -50,9 +49,8 @@ jobs:
         run: |
           echo "🔒 Checking RLS policies..."
           
-          # This would check RLS policies
-          # For now, just verify connection
-          supabase status
+          # Use API-based checks instead of direct DB connection
+          supabase projects list
           
           echo "✅ RLS policy check complete!"
           

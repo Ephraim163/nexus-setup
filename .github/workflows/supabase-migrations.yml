@@ -26,11 +26,15 @@ jobs:
           echo "🚀 Deploying Supabase migrations..."
           echo "Project: $SUPABASE_REF"
           
+          # Login to Supabase using access token
+          echo "$SUPABASE_ACCESS_TOKEN" | supabase login
+          
           # Link to project
           supabase link --project-ref $SUPABASE_REF
           
-          # Deploy migrations
-          supabase db push
+          # Deploy migrations using API (no direct DB connection)
+          echo "📋 Deploying migrations..."
+          supabase db push --project-ref $SUPABASE_REF
           
           echo "✅ Migrations deployed successfully!"
           
@@ -41,7 +45,7 @@ jobs:
         run: |
           echo "🔍 Verifying deployment..."
           
-          # Check migration status
-          supabase migration list
+          # Check migration status (API-based)
+          supabase migration list --project-ref $SUPABASE_REF
           
           echo "✅ Deployment verification complete!"
