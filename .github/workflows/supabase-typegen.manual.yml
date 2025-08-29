@@ -12,9 +12,10 @@ jobs:
         with: { node-version: 20 }
       - uses: supabase/setup-cli@v1
         with: { version: latest }
-      - name: Generate types (requires SUPABASE_REF secret)
+      - name: Generate types (requires SUPABASE_REF and SUPABASE_ACCESS_TOKEN secrets)
         env:
           SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           npm i --no-fund --no-audit
           npx supabase gen types typescript --project-id "$SUPABASE_REF" --schema public > src/lib/database.types.ts
