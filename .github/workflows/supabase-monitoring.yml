@@ -1,0 +1,174 @@
+name: Supabase Monitoring & Analytics
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Health check
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          echo "🏥 Running Supabase health check..."
+          echo "Project: $SUPABASE_REF"
+          echo "Timestamp: $(date)"
+          
+          # Test API connectivity
+          echo "🌐 Testing API connectivity..."
+          API_RESPONSE=$(curl -s -w "%{http_code}" "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/" \
+            -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY")
+          
+          HTTP_CODE="${API_RESPONSE: -3}"
+          RESPONSE_BODY="${API_RESPONSE%???}"
+          
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "✅ API connectivity: HEALTHY"
+            echo "📊 Response: $RESPONSE_BODY"
+          else
+            echo "❌ API connectivity: UNHEALTHY (HTTP $HTTP_CODE)"
+            echo "📊 Response: $RESPONSE_BODY"
+          fi
+          
+          # Test table access
+          echo "📊 Testing table access..."
+          TABLE_RESPONSE=$(curl -s -w "%{http_code}" "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/leads?select=count" \
+            -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY")
+          
+          TABLE_HTTP_CODE="${TABLE_RESPONSE: -3}"
+          TABLE_RESPONSE_BODY="${TABLE_RESPONSE%???}"
+          
+          if [ "$TABLE_HTTP_CODE" = "200" ]; then
+            echo "✅ Table access: HEALTHY"
+            echo "📊 Table response: $TABLE_RESPONSE_BODY"
+          else
+            echo "❌ Table access: UNHEALTHY (HTTP $TABLE_HTTP_CODE)"
+            echo "📊 Table response: $TABLE_RESPONSE_BODY"
+          fi
+          
+          # Generate health report
+          echo "📋 Generating health report..."
+          cat > "health_report_$(date +%Y%m%d_%H%M%S).txt" << EOF
+          Supabase Health Report
+          =======================
+          Project ID: $SUPABASE_REF
+          Timestamp: $(date)
+          
+          API Connectivity: $([ "$HTTP_CODE" = "200" ] && echo "HEALTHY" || echo "UNHEALTHY")
+          HTTP Code: $HTTP_CODE
+          
+          Table Access: $([ "$TABLE_HTTP_CODE" = "200" ] && echo "HEALTHY" || echo "UNHEALTHY")
+          Table HTTP Code: $TABLE_HTTP_CODE
+          
+          Overall Status: $([ "$HTTP_CODE" = "200" ] && [ "$TABLE_HTTP_CODE" = "200" ] && echo "HEALTHY" || echo "NEEDS ATTENTION")
+          
+          Recommendations:
+          - Monitor API response times
+          - Check database performance
+          - Verify RLS policies
+          - Review access logs
+          EOF
+          
+          echo "✅ Health check completed"
+
+  performance-metrics:
+    runs-on: ubuntu-latest
+    needs: health-check
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Performance analysis
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          echo "⚡ Analyzing performance metrics..."
+          
+          # Test response times
+          echo "⏱️  Testing response times..."
+          
+          START_TIME=$(date +%s%N)
+          curl -s "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/" \
+            -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_ANON_KEY" > /dev/null
+          END_TIME=$(date +%s%N)
+          
+          RESPONSE_TIME=$(( (END_TIME - START_TIME) / 1000000 ))
+          echo "📊 API response time: ${RESPONSE_TIME}ms"
+          
+          # Performance categorization
+          if [ $RESPONSE_TIME -lt 100 ]; then
+            PERFORMANCE="EXCELLENT"
+          elif [ $RESPONSE_TIME -lt 500 ]; then
+            PERFORMANCE="GOOD"
+          elif [ $RESPONSE_TIME -lt 1000 ]; then
+            PERFORMANCE="ACCEPTABLE"
+          else
+            PERFORMANCE="SLOW"
+          fi
+          
+          echo "🏆 Performance rating: $PERFORMANCE"
+          
+          # Generate performance report
+          cat > "performance_report_$(date +%Y%m%d_%H%M%S).txt" << EOF
+          Supabase Performance Report
+          ===========================
+          Timestamp: $(date)
+          
+          API Response Time: ${RESPONSE_TIME}ms
+          Performance Rating: $PERFORMANCE
+          
+          Performance Thresholds:
+          - < 100ms: EXCELLENT
+          - < 500ms: GOOD
+          - < 1000ms: ACCEPTABLE
+          - >= 1000ms: SLOW
+          
+          Recommendations:
+          - Monitor response times over time
+          - Optimize database queries if needed
+          - Check for connection pooling
+          - Review API usage patterns
+          EOF
+          
+          echo "✅ Performance analysis completed"
+
+  generate-report:
+    runs-on: ubuntu-latest
+    needs: [health-check, performance-metrics]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-monitoring-reports-${{ github.run_number }}
+          path: |
+            health_report_*.txt
+            performance_report_*.txt
+          retention-days: 7
+          
+      - name: Summary
+        run: |
+          echo "📊 Monitoring & Analytics Summary"
+          echo "================================="
+          echo "✅ Health check completed"
+          echo "✅ Performance metrics analyzed"
+          echo "✅ Reports generated and uploaded"
+          echo "📦 Artifact: supabase-monitoring-reports-${{ github.run_number }}"
+          echo "🕐 Next run: 6 hours from now"
+          echo "🎯 Monitoring workflow completed successfully!"

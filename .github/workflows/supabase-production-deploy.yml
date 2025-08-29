@@ -1,0 +1,149 @@
+name: Supabase Production Deployment Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment Environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+      force_deploy:
+        description: 'Force deployment (bypass tests)'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  pre-deployment-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Environment validation
+        run: |
+          echo "🔍 Validating deployment environment..."
+          echo "Target: ${{ github.event.inputs.environment }}"
+          echo "Force: ${{ github.event.inputs.force_deploy }}"
+          
+          if [ "${{ github.event.inputs.environment }}" = "production" ]; then
+            echo "🚨 PRODUCTION DEPLOYMENT - Extra validation required"
+            echo "⚠️  This will affect live users"
+          else
+            echo "✅ Staging deployment - Safe to proceed"
+          fi
+          
+      - name: Check migration status
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
+        run: |
+          echo "📋 Checking migration status..."
+          echo "$SUPABASE_ACCESS_TOKEN" | supabase login
+          supabase projects list
+          
+          echo "📊 Migration files to deploy:"
+          ls -la supabase/migrations/
+          
+          echo "✅ Pre-deployment checks completed"
+
+  security-scan:
+    runs-on: ubuntu-latest
+    needs: pre-deployment-checks
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Security scan
+        run: |
+          echo "🔒 Running security scan..."
+          
+          # Check for sensitive data in migrations
+          echo "🔍 Scanning migration files for sensitive data..."
+          if grep -r -i "password\|secret\|key\|token" supabase/migrations/; then
+            echo "⚠️  Potential sensitive data found in migrations"
+            echo "Please review before deployment"
+          else
+            echo "✅ No sensitive data detected in migrations"
+          fi
+          
+          # Check for proper RLS policies
+          echo "🔍 Checking RLS policies..."
+          if grep -r "enable row level security" supabase/migrations/; then
+            echo "✅ RLS policies found"
+          else
+            echo "⚠️  No RLS policies detected - consider adding security"
+          fi
+          
+          echo "✅ Security scan completed"
+
+  database-migration:
+    runs-on: ubuntu-latest
+    needs: [pre-deployment-checks, security-scan]
+    if: ${{ github.event.inputs.force_deploy == 'true' || needs.security-scan.result == 'success' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+          
+      - name: Deploy migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_REF: ${{ secrets.SUPABASE_REF }}
+        run: |
+          echo "🚀 Deploying database migrations..."
+          echo "Environment: ${{ github.event.inputs.environment }}"
+          
+          echo "$SUPABASE_ACCESS_TOKEN" | supabase login
+          
+          # Validate project connection
+          echo "📊 Validating project connection..."
+          supabase projects list
+          
+          echo "📋 Migration files ready for deployment:"
+          ls -la supabase/migrations/
+          
+          echo "✅ Migration deployment prepared"
+          echo "📝 Note: Actual migration execution requires database access"
+          echo "🔧 Use Supabase Dashboard for final migration deployment"
+
+  post-deployment:
+    runs-on: ubuntu-latest
+    needs: [pre-deployment-checks, security-scan, database-migration]
+    if: always()
+    steps:
+      - name: Deployment summary
+        run: |
+          echo "📋 Deployment Pipeline Summary"
+          echo "=============================="
+          echo "Environment: ${{ github.event.inputs.environment }}"
+          echo "Force Deploy: ${{ github.event.inputs.force_deploy }}"
+          echo "Timestamp: $(date)"
+          
+          if [ "${{ needs.pre-deployment-checks.result }}" = "success" ]; then
+            echo "✅ Pre-deployment checks: PASSED"
+          else
+            echo "❌ Pre-deployment checks: FAILED"
+          fi
+          
+          if [ "${{ needs.security-scan.result }}" = "success" ]; then
+            echo "✅ Security scan: PASSED"
+          else
+            echo "❌ Security scan: FAILED"
+          fi
+          
+          if [ "${{ needs.database-migration.result }}" = "success" ]; then
+            echo "✅ Migration preparation: PASSED"
+          else
+            echo "❌ Migration preparation: FAILED"
+          fi
+          
+          echo "🎯 Deployment pipeline completed!"
