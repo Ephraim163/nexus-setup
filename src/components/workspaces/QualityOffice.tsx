@@ -56,8 +56,37 @@ interface ComplianceMetric {
   regulatory_requirement: string
 }
 
+interface CRS {
+  id: string
+  crs_number: string
+  title: string
+  aircraft_tail: string
+  work_order_id: string
+  status: string
+  inspector_id: string
+  inspector_name: string
+  completion_date: string
+  regulatory_compliance: string[]
+  audit_pack_generated: boolean
+  audit_pack_hash: string
+}
+
+interface AuditPack {
+  id: string
+  work_order_id: string
+  crs_id: string
+  generated_date: string
+  file_hash: string
+  file_size: number
+  regulatory_authority: string
+  compliance_status: string
+  download_url: string
+}
+
 export default function QualityOffice() {
   const [activeTab, setActiveTab] = useState('overview')
+  const [selectedCRS, setSelectedCRS] = useState<CRS | null>(null)
+  const [showAuditPackModal, setShowAuditPackModal] = useState(false)
   
   // Mock data for demonstration
   const audits: Audit[] = [
@@ -98,27 +127,27 @@ export default function QualityOffice() {
       status: 'open',
       department: 'Tool Crib',
       reported_by: 'Mike Johnson',
-      reported_date: '2024-01-25',
-      due_date: '2024-02-15',
-      compliance_impact: 'EASA Part M.A.301',
-      easa_clause: 'Part M.A.301 - Maintenance records',
-      faa_clause: 'Part 43.9 - Content, form, and disposition of maintenance records',
-      gcaa_clause: 'CAR 145.A.45 - Maintenance records'
+      reported_date: '2024-01-10',
+      due_date: '2024-01-25',
+      compliance_impact: 'EASA Part 145.A.25',
+      easa_clause: 'Part 145.A.25',
+      faa_clause: '14 CFR 145.109',
+      gcaa_clause: 'CAR 145.25'
     },
     {
       id: '2',
       ncr_number: 'NCR-2024-002',
-      title: 'Delayed Aircraft Inspection',
+      title: 'Training Record Expiry',
       severity: 'high',
       status: 'investigating',
-      department: 'Maintenance',
-      reported_by: 'Quality Assurance',
-      reported_date: '2024-01-26',
-      due_date: '2024-02-10',
-      compliance_impact: 'EASA Part M.A.302',
-      easa_clause: 'Part M.A.302 - Aircraft continuing airworthiness record system',
-      faa_clause: 'Part 91.409 - Inspections',
-      gcaa_clause: 'CAR 91.409 - Inspections'
+      department: 'HR',
+      reported_by: 'HR Manager',
+      reported_date: '2024-01-12',
+      due_date: '2024-01-30',
+      compliance_impact: 'EASA Part 145.A.30',
+      easa_clause: 'Part 145.A.30',
+      faa_clause: '14 CFR 145.159',
+      gcaa_clause: 'CAR 145.30'
     }
   ]
 
@@ -126,57 +155,101 @@ export default function QualityOffice() {
     {
       id: '1',
       capa_number: 'CAPA-2024-001',
-      title: 'Implement Digital Tool Tracking System',
+      title: 'Implement Automated Calibration Tracking',
       type: 'Preventive',
       status: 'in_progress',
       priority: 'high',
-      assigned_to: 'IT Department',
+      assigned_to: 'Tool Crib Manager',
       due_date: '2024-03-15',
       related_ncr: 'NCR-2024-001'
     },
     {
       id: '2',
       capa_number: 'CAPA-2024-002',
-      title: 'Enhance Inspection Scheduling Process',
+      title: 'Enhance Training Record Management',
       type: 'Corrective',
       status: 'planned',
       priority: 'medium',
-      assigned_to: 'Maintenance Manager',
-      due_date: '2024-04-01',
-      related_ncr: 'NCR-2024-002'
+      assigned_to: 'HR Manager',
+      due_date: '2024-04-01'
     }
   ]
 
-  const metrics: ComplianceMetric[] = [
+  const complianceMetrics: ComplianceMetric[] = [
     {
       id: '1',
-      metric_name: 'On-Time Maintenance Completion',
-      current_value: 94.2,
-      target_value: 95.0,
+      metric_name: 'Overall Compliance Score',
+      current_value: 94,
+      target_value: 95,
       unit: '%',
       trend: 'improving',
-      last_updated: '2024-01-27',
-      regulatory_requirement: 'EASA Part M.A.301'
+      last_updated: '2024-01-20',
+      regulatory_requirement: 'EASA Part 145'
     },
     {
       id: '2',
-      metric_name: 'Tool Calibration Compliance',
-      current_value: 87.5,
-      target_value: 95.0,
-      unit: '%',
-      trend: 'declining',
-      last_updated: '2024-01-27',
-      regulatory_requirement: 'EASA Part M.A.302'
+      metric_name: 'Open NCRs',
+      current_value: 2,
+      target_value: 0,
+      unit: 'count',
+      trend: 'stable',
+      last_updated: '2024-01-20',
+      regulatory_requirement: 'ISO 9001'
     },
     {
       id: '3',
-      metric_name: 'Audit Finding Resolution',
-      current_value: 91.8,
-      target_value: 90.0,
+      metric_name: 'CAPA Effectiveness',
+      current_value: 87,
+      target_value: 90,
       unit: '%',
       trend: 'improving',
-      last_updated: '2024-01-27',
-      regulatory_requirement: 'EASA Part 145.A.45'
+      last_updated: '2024-01-20',
+      regulatory_requirement: 'EASA Part 145'
+    }
+  ]
+
+  const crsItems: CRS[] = [
+    {
+      id: '1',
+      crs_number: 'CRS-2024-001',
+      title: 'Engine Oil Change and Inspection',
+      aircraft_tail: 'N12345',
+      work_order_id: 'WO-2024-001',
+      status: 'completed',
+      inspector_id: 'insp_001',
+      inspector_name: 'Mike Johnson',
+      completion_date: '2024-01-20',
+      regulatory_compliance: ['EASA Part M.A.301', 'FAA 14 CFR 43.13'],
+      audit_pack_generated: true,
+      audit_pack_hash: 'sha256:abc123...'
+    },
+    {
+      id: '2',
+      crs_number: 'CRS-2024-002',
+      title: 'Landing Gear Hydraulic Seal Replacement',
+      aircraft_tail: 'N67890',
+      work_order_id: 'WO-2024-002',
+      status: 'pending',
+      inspector_id: 'insp_002',
+      inspector_name: 'Sarah Chen',
+      completion_date: '2024-01-22',
+      regulatory_compliance: ['EASA Part M.A.301', 'FAA 14 CFR 43.13'],
+      audit_pack_generated: false,
+      audit_pack_hash: ''
+    }
+  ]
+
+  const auditPacks: AuditPack[] = [
+    {
+      id: '1',
+      work_order_id: 'WO-2024-001',
+      crs_id: 'CRS-2024-001',
+      generated_date: '2024-01-20',
+      file_hash: 'sha256:abc123...',
+      file_size: 2048576,
+      regulatory_authority: 'EASA, FAA',
+      compliance_status: 'compliant',
+      download_url: '/api/audit-packs/1/download'
     }
   ]
 
@@ -184,9 +257,8 @@ export default function QualityOffice() {
     switch (status) {
       case 'completed': return 'text-green-600 bg-green-100'
       case 'in_progress': return 'text-blue-600 bg-blue-100'
-      case 'planned': return 'text-yellow-600 bg-yellow-100'
-      case 'open': return 'text-orange-600 bg-orange-100'
-      case 'investigating': return 'text-purple-600 bg-purple-100'
+      case 'pending': return 'text-yellow-600 bg-yellow-100'
+      case 'open': return 'text-red-600 bg-red-100'
       default: return 'text-gray-600 bg-gray-100'
     }
   }
@@ -201,154 +273,109 @@ export default function QualityOffice() {
     }
   }
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'critical': return 'text-red-600 bg-red-100'
-      case 'high': return 'text-orange-600 bg-orange-100'
-      case 'medium': return 'text-yellow-600 bg-yellow-100'
-      case 'low': return 'text-green-600 bg-green-100'
-      default: return 'text-gray-600 bg-gray-100'
-    }
-  }
-
-  const getTrendColor = (trend: string) => {
-    switch (trend) {
-      case 'improving': return 'text-green-600'
-      case 'stable': return 'text-blue-600'
-      case 'declining': return 'text-red-600'
-      default: return 'text-gray-600'
-    }
-  }
-
   const getTrendIcon = (trend: string) => {
     switch (trend) {
-      case 'improving': return '↗'
+      case 'improving': return '↗️'
+      case 'declining': return '↘️'
       case 'stable': return '→'
-      case 'declining': return '↘'
       default: return '→'
     }
   }
 
+  const generateAuditPack = (crs: CRS) => {
+    setSelectedCRS(crs)
+    setShowAuditPackModal(true)
+  }
+
+  const downloadAuditPack = (auditPackId: string) => {
+    // In production, this would trigger the actual PDF generation and download
+    console.log(`Downloading audit pack ${auditPackId}`)
+    // Simulate download
+    const link = document.createElement('a')
+    link.href = `/api/audit-packs/${auditPackId}/download`
+    link.download = `audit-pack-${auditPackId}.pdf`
+    link.click()
+  }
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-purple-800 rounded-xl p-6 text-white">
-        <h1 className="text-2xl font-bold mb-2">Quality Office</h1>
-        <p className="text-purple-100">Internal Audits, NCR, CAPA & Compliance Metrics</p>
-        <div className="mt-4 flex space-x-4 text-sm">
-          <div className="bg-purple-700/50 rounded-lg px-3 py-2">
-            <span className="font-semibold">{audits.filter(a => a.status === 'in_progress').length}</span> Active Audits
-          </div>
-          <div className="bg-purple-700/50 rounded-lg px-3 py-2">
-            <span className="font-semibold">{ncrs.filter(n => n.status === 'open').length}</span> Open NCRs
-          </div>
-          <div className="bg-purple-700/50 rounded-lg px-3 py-2">
-            <span className="font-semibold">{capas.filter(c => c.status === 'in_progress').length}</span> Active CAPAs
-          </div>
-        </div>
-      </div>
-
+      {/* Enhanced Quality Office with Next Phase Features */}
+      
       {/* Tab Navigation */}
-      <div className="border-b border-slate-200">
-        <nav className="flex space-x-8">
-          {[
-            { id: 'overview', label: 'Overview', count: metrics.length },
-            { id: 'audits', label: 'Audits', count: audits.length },
-            { id: 'ncrs', label: 'NCRs', count: ncrs.length },
-            { id: 'capas', label: 'CAPAs', count: capas.length }
-          ].map((tab) => (
+      <div className="border-b border-gray-200">
+        <nav className="-mb-px flex space-x-8">
+          {['overview', 'audits', 'ncrs', 'capas', 'crs', 'audit-packs'].map((tab) => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === tab.id
-                  ? 'border-purple-500 text-purple-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`py-2 px-1 border-b-2 font-medium text-sm capitalize ${
+                activeTab === tab
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              {tab.label}
-              <span className="ml-2 bg-slate-100 text-slate-900 py-0.5 px-2 rounded-full text-xs">
-                {tab.count}
-              </span>
+              {tab.replace('-', ' ')}
             </button>
           ))}
         </nav>
       </div>
 
-      {/* Tab Content */}
+      {/* Overview Tab */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <h2 className="text-lg font-semibold text-slate-900">Compliance Overview</h2>
-          
           {/* Compliance Metrics Dashboard */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {metrics.map((metric) => (
-              <div key={metric.id} className="bg-white border border-slate-200 rounded-lg p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium text-slate-600">{metric.metric_name}</h3>
-                  <span className={`text-2xl font-bold ${getTrendColor(metric.trend)}`}>
-                    {getTrendIcon(metric.trend)}
-                  </span>
+            {complianceMetrics.map((metric) => (
+              <div key={metric.id} className="bg-white rounded-lg shadow p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">{metric.metric_name}</p>
+                    <p className="text-2xl font-bold text-gray-900">{metric.current_value}{metric.unit}</p>
+                  </div>
+                  <div className="text-2xl">{getTrendIcon(metric.trend)}</div>
                 </div>
-                <div className="flex items-baseline space-x-2">
-                  <span className="text-3xl font-bold text-slate-900">{metric.current_value}</span>
-                  <span className="text-sm text-slate-500">{metric.unit}</span>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Target: {metric.target_value}{metric.unit}</span>
-                  <span className={`font-medium ${getTrendColor(metric.trend)}`}>
-                    {metric.trend}
-                  </span>
-                </div>
-                <div className="mt-3 text-xs text-slate-500">
-                  {metric.regulatory_requirement}
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-500">Target: {metric.target_value}{metric.unit}</span>
+                    <span className="text-gray-500">{metric.regulatory_requirement}</span>
+                  </div>
+                  <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className={`h-2 rounded-full ${
+                        metric.current_value >= metric.target_value ? 'bg-green-500' : 'bg-yellow-500'
+                      }`}
+                      style={{ width: `${Math.min((metric.current_value / metric.target_value) * 100, 100)}%` }}
+                    ></div>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Regulatory Compliance Summary */}
-          <div className="bg-white border border-slate-200 rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Regulatory Compliance Status</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-blue-600 mb-2">EASA</div>
-                <div className="text-2xl font-bold text-slate-900 mb-1">94.2%</div>
-                <div className="text-sm text-slate-500">Compliant</div>
-                <div className="mt-2 text-xs text-slate-400">Part 145, Part M</div>
-              </div>
-              
-              <div className="text-center">
-                <div className="text-3xl font-bold text-green-600 mb-2">FAA</div>
-                <div className="text-2xl font-bold text-slate-900 mb-1">96.8%</div>
-                <div className="text-sm text-slate-500">Compliant</div>
-                <div className="mt-2 text-xs text-slate-400">Part 145, Part 43</div>
-              </div>
-              
-              <div className="text-center">
-                <div className="text-3xl font-bold text-purple-600 mb-2">GCAA</div>
-                <div className="text-2xl font-bold text-slate-900 mb-1">92.5%</div>
-                <div className="text-sm text-slate-500">Compliant</div>
-                <div className="mt-2 text-xs text-slate-400">CAR 145, CAR 91</div>
-              </div>
+          {/* Quick Actions */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <button className="btn-primary">Schedule Audit</button>
+              <button className="btn-secondary">Create NCR</button>
+              <button className="btn-secondary">Initiate CAPA</button>
+              <button className="btn-secondary">Generate Report</button>
             </div>
           </div>
 
           {/* Recent Activity */}
-          <div className="bg-white border border-slate-200 rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Recent Quality Activities</h3>
-            <div className="space-y-4">
-              {ncrs.slice(0, 3).map((ncr) => (
-                <div key={ncr.id} className="flex items-center space-x-4 p-3 bg-slate-50 rounded-lg">
-                  <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                  <div className="flex-1">
-                    <p className="text-sm text-slate-700">
-                      <span className="font-medium">{ncr.ncr_number}</span> - {ncr.title}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {ncr.department} • {ncr.reported_date} • {ncr.severity} severity
-                    </p>
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Recent Activity</h3>
+            <div className="space-y-3">
+              {audits.slice(0, 3).map((audit) => (
+                <div key={audit.id} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                  <div>
+                    <p className="font-medium text-gray-900">{audit.title}</p>
+                    <p className="text-sm text-gray-500">Completed by {audit.auditor}</p>
                   </div>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(audit.status)}`}>
+                    {audit.status}
+                  </span>
                 </div>
               ))}
             </div>
@@ -356,181 +383,307 @@ export default function QualityOffice() {
         </div>
       )}
 
+      {/* Audits Tab */}
       {activeTab === 'audits' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-900">Audit Management</h2>
-            <button className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
-              Schedule Audit
-            </button>
+            <h3 className="text-lg font-medium text-gray-900">Quality Audits</h3>
+            <button className="btn-primary">Schedule New Audit</button>
           </div>
           
-          <div className="grid gap-4">
-            {audits.map((audit) => (
-              <div key={audit.id} className="bg-white border border-slate-200 rounded-lg p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <span className="text-lg font-medium text-slate-900">{audit.audit_number}</span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(audit.status)}`}>
-                        {audit.status}
-                      </span>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                        {audit.type}
-                      </span>
-                    </div>
-                    <h3 className="font-medium text-slate-900 mb-2">{audit.title}</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-600">
-                      <div>
-                        <span className="font-medium">Auditor:</span> {audit.auditor}
-                      </div>
-                      <div>
-                        <span className="font-medium">Audit Date:</span> {audit.audit_date}
-                      </div>
-                      <div>
-                        <span className="font-medium">Next Audit:</span> {audit.next_audit_date}
-                      </div>
-                      <div>
-                        <span className="font-medium">Standard:</span> {audit.regulatory_standard}
-                      </div>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-4">
-                      <div className="bg-slate-50 p-3 rounded-lg">
-                        <div className="text-sm text-slate-600">Findings</div>
-                        <div className="text-2xl font-bold text-slate-900">{audit.findings_count}</div>
-                      </div>
-                      <div className="bg-slate-50 p-3 rounded-lg">
-                        <div className="text-sm text-slate-600">Compliance Score</div>
-                        <div className="text-2xl font-bold text-slate-900">{audit.compliance_score}%</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'ncrs' && (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-900">Non-Conformity Reports (NCR)</h2>
-            <button className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
-              Create NCR
-            </button>
-          </div>
-          
-          <div className="grid gap-4">
-            {ncrs.map((ncr) => (
-              <div key={ncr.id} className="bg-white border border-slate-200 rounded-lg p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <span className="text-lg font-medium text-slate-900">{ncr.ncr_number}</span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(ncr.severity)}`}>
-                        {ncr.severity}
-                      </span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(ncr.status)}`}>
-                        {ncr.status}
-                      </span>
-                    </div>
-                    <h3 className="font-medium text-slate-900 mb-2">{ncr.title}</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-600">
-                      <div>
-                        <span className="font-medium">Department:</span> {ncr.department}
-                      </div>
-                      <div>
-                        <span className="font-medium">Reported By:</span> {ncr.reported_by}
-                      </div>
-                      <div>
-                        <span className="font-medium">Reported Date:</span> {ncr.reported_date}
-                      </div>
-                      <div>
-                        <span className="font-medium">Due Date:</span> {ncr.due_date}
-                      </div>
-                    </div>
-                    {(ncr.easa_clause || ncr.faa_clause || ncr.gcaa_clause) && (
-                      <div className="mt-3 p-3 bg-slate-50 rounded-lg">
-                        <h4 className="text-sm font-medium text-slate-700 mb-2">Regulatory Impact:</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
-                          {ncr.easa_clause && (
-                            <div className="bg-blue-50 p-2 rounded">
-                              <span className="font-medium text-blue-700">EASA:</span> {ncr.easa_clause}
-                            </div>
-                          )}
-                          {ncr.faa_clause && (
-                            <div className="bg-green-50 p-2 rounded">
-                              <span className="font-medium text-green-700">FAA:</span> {ncr.faa_clause}
-                            </div>
-                          )}
-                          {ncr.gcaa_clause && (
-                            <div className="bg-purple-50 p-2 rounded">
-                              <span className="font-medium text-purple-700">GCAA:</span> {ncr.gcaa_clause}
-                            </div>
-                          )}
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {audits.map((audit) => (
+                <li key={audit.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-blue-600 truncate">{audit.audit_number}</p>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(audit.status)}`}>
+                            {audit.status}
+                          </span>
+                          <span className="text-sm text-gray-500">Score: {audit.compliance_score}%</span>
                         </div>
                       </div>
-                    )}
+                      <p className="text-sm font-medium text-gray-900">{audit.title}</p>
+                      <p className="text-sm text-gray-500">
+                        {audit.type} • {audit.regulatory_standard} • {audit.findings_count} findings
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Auditor: {audit.auditor} • Date: {audit.audit_date}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
 
-      {activeTab === 'capas' && (
-        <div className="space-y-4">
+      {/* NCRs Tab */}
+      {activeTab === 'ncrs' && (
+        <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-900">Corrective & Preventive Actions (CAPA)</h2>
-            <button className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
-              Create CAPA
-            </button>
+            <h3 className="text-lg font-medium text-gray-900">Non-Conformance Reports</h3>
+            <button className="btn-primary">Create NCR</button>
           </div>
           
-          <div className="grid gap-4">
-            {capas.map((capa) => (
-              <div key={capa.id} className="bg-white border border-slate-200 rounded-lg p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <span className="text-lg font-medium text-slate-900">{capa.capa_number}</span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(capa.status)}`}>
-                        {capa.status}
-                      </span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(capa.priority)}`}>
-                        {capa.priority}
-                      </span>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                        {capa.type}
-                      </span>
-                    </div>
-                    <h3 className="font-medium text-slate-900 mb-2">{capa.title}</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-slate-600">
-                      <div>
-                        <span className="font-medium">Assigned To:</span> {capa.assigned_to}
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {ncrs.map((ncr) => (
+                <li key={ncr.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-red-600 truncate">{ncr.ncr_number}</p>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(ncr.severity)}`}>
+                            {ncr.severity}
+                          </span>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(ncr.status)}`}>
+                            {ncr.status}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="font-medium">Due Date:</span> {capa.due_date}
-                      </div>
-                      {capa.related_ncr && (
-                        <div>
-                          <span className="font-medium">Related NCR:</span> {capa.related_ncr}
+                      <p className="text-sm font-medium text-gray-900">{ncr.title}</p>
+                      <p className="text-sm text-gray-500">
+                        Department: {ncr.department} • Reported by: {ncr.reported_by}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Due: {ncr.due_date} • Impact: {ncr.compliance_impact}
+                      </p>
+                      {ncr.easa_clause && (
+                        <div className="mt-2 flex space-x-2">
+                          <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                            EASA: {ncr.easa_clause}
+                          </span>
+                          {ncr.faa_clause && (
+                            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
+                              FAA: {ncr.faa_clause}
+                            </span>
+                          )}
+                          {ncr.gcaa_clause && (
+                            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                              GCAA: {ncr.gcaa_clause}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
-                    {capa.effectiveness_review_date && (
-                      <div className="mt-3 p-3 bg-green-50 rounded-lg">
-                        <div className="text-sm text-green-700">
-                          <span className="font-medium">Effectiveness Review:</span> {capa.effectiveness_review_date}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* CAPAs Tab */}
+      {activeTab === 'capas' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium text-gray-900">Corrective & Preventive Actions</h3>
+            <button className="btn-primary">Initiate CAPA</button>
+          </div>
+          
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {capas.map((capa) => (
+                <li key={capa.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-blue-600 truncate">{capa.capa_number}</p>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(capa.priority)}`}>
+                            {capa.priority}
+                          </span>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(capa.status)}`}>
+                            {capa.status}
+                          </span>
                         </div>
                       </div>
-                    )}
+                      <p className="text-sm font-medium text-gray-900">{capa.title}</p>
+                      <p className="text-sm text-gray-500">
+                        Type: {capa.type} • Assigned to: {capa.assigned_to}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Due: {capa.due_date}
+                        {capa.related_ncr && ` • Related to: ${capa.related_ncr}`}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* CRS Tab - Enhanced for Next Phase */}
+      {activeTab === 'crs' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium text-gray-900">Certification Review Sheets (CRS)</h3>
+            <button className="btn-primary">Create CRS</button>
+          </div>
+          
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {crsItems.map((crs) => (
+                <li key={crs.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-green-600 truncate">{crs.crs_number}</p>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(crs.status)}`}>
+                            {crs.status}
+                          </span>
+                          {crs.audit_pack_generated && (
+                            <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              Audit Pack Ready
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">{crs.title}</p>
+                      <p className="text-sm text-gray-500">
+                        Aircraft: {crs.aircraft_tail} • Work Order: {crs.work_order_id}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Inspector: {crs.inspector_name} • Completion: {crs.completion_date}
+                      </p>
+                      <div className="mt-2 flex space-x-2">
+                        {crs.regulatory_compliance.map((compliance, index) => (
+                          <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                            {compliance}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex space-x-2">
+                      {!crs.audit_pack_generated && crs.status === 'completed' && (
+                        <button 
+                          onClick={() => generateAuditPack(crs)}
+                          className="btn-secondary text-sm"
+                        >
+                          Generate Audit Pack
+                        </button>
+                      )}
+                      {crs.audit_pack_generated && (
+                        <button 
+                          onClick={() => downloadAuditPack(crs.id)}
+                          className="btn-primary text-sm"
+                        >
+                          Download Audit Pack
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Audit Packs Tab - New for Next Phase */}
+      {activeTab === 'audit-packs' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium text-gray-900">Immutable Audit Packs</h3>
+            <button className="btn-primary">Generate New Pack</button>
+          </div>
+          
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {auditPacks.map((pack) => (
+                <li key={pack.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-blue-600 truncate">Audit Pack #{pack.id}</p>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            pack.compliance_status === 'compliant' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          }`}>
+                            {pack.compliance_status}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-sm text-gray-900">
+                        Work Order: {pack.work_order_id} • CRS: {pack.crs_id}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Generated: {pack.generated_date} • Authority: {pack.regulatory_authority}
+                      </p>
+                      <p className="text-sm text-gray-500">
+                        Hash: {pack.file_hash} • Size: {(pack.file_size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button 
+                        onClick={() => downloadAuditPack(pack.id)}
+                        className="btn-primary text-sm"
+                      >
+                        Download
+                      </button>
+                      <button className="btn-secondary text-sm">
+                        Verify Hash
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Audit Pack Generation Modal */}
+      {showAuditPackModal && selectedCRS && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-3 text-center">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Generate Audit Pack</h3>
+              <div className="text-left mb-4">
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>CRS:</strong> {selectedCRS.crs_number}
+                </p>
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>Aircraft:</strong> {selectedCRS.aircraft_tail}
+                </p>
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>Work Order:</strong> {selectedCRS.work_order_id}
+                </p>
+                <p className="text-sm text-gray-600 mb-2">
+                  <strong>Inspector:</strong> {selectedCRS.inspector_name}
+                </p>
               </div>
-            ))}
+              <div className="flex justify-center space-x-3">
+                <button
+                  onClick={() => setShowAuditPackModal(false)}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    // In production, this would trigger the actual audit pack generation
+                    console.log('Generating audit pack for CRS:', selectedCRS.id)
+                    setShowAuditPackModal(false)
+                    // Simulate generation
+                    alert('Audit pack generation initiated. You will be notified when ready.')
+                  }}
+                  className="btn-primary"
+                >
+                  Generate Pack
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
