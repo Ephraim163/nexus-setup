@@ -1,43 +1,175 @@
 {
-  "name": "nexus-setup",
-  "version": "0.1.0",
-  "private": true,
+  "name": "nexus-aviation-mro",
+  "version": "1.0.0",
+  "description": "NEXUS Aviation MRO Software - Unified workspace platform for aviation MRO organizations",
+  "main": "index.js",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit",
-    "typecheck:ci": "tsc -p tsconfig.ci.json --noEmit",
-    "typegen": "supabase gen types typescript --project-id $SUPABASE_PROJECT_ID --schema public > src/lib/database.types.ts",
-    "test": "vitest run --reporter=verbose",
-    "test:watch": "vitest",
-    "analyze": "ANALYZE=true npm run build",
-    "performance": "lighthouse http://localhost:3000 --output=json --output-path=./lighthouse-report.json",
-    "bundle-size": "npm run build && npx @next/bundle-analyzer",
-    "performance-budget": "npx webpack-bundle-analyzer .next/static/chunks/*.js"
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend/web-app && npm run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend/web-app && npm run build",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && npm run test",
+    "test:frontend": "cd frontend/web-app && npm run test",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend/web-app && npm run lint",
+    "start": "cd backend && npm run start:prod",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "k8s:deploy": "kubectl apply -f infrastructure/kubernetes/",
+    "k8s:delete": "kubectl delete -f infrastructure/kubernetes/",
+    "db:migrate": "cd backend && npm run migration:run",
+    "db:seed": "cd backend && npm run seed",
+    "docs:generate": "npm run docs:api && npm run docs:architecture",
+    "docs:api": "cd backend && npm run docs:generate",
+    "docs:architecture": "typedoc --out docs/api src/**/*.ts"
   },
-  "dependencies": {
-    "@heroicons/react": "^2.2.0",
-    "@octokit/rest": "^21.1.1",
-    "@supabase/auth-helpers-nextjs": "^0.10.0",
-    "@supabase/ssr": "^0.7.0",
-    "@supabase/supabase-js": "^2.56.0",
-    "next": "15.5.2",
-    "react": "19.1.1",
-    "react-dom": "19.1.1",
-    "web-vitals": "^5.1.0"
+  "keywords": [
+    "aviation",
+    "mro",
+    "maintenance",
+    "repair",
+    "overhaul",
+    "aircraft",
+    "compliance",
+    "hr",
+    "workforce",
+    "unified-platform",
+    "saas",
+    "enterprise"
+  ],
+  "author": "NEXUS Aviation MRO Team",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nexus-aviation/nexus-mro-platform.git"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^24",
-    "@types/react": "^19.1.11",
-    "@types/react-dom": "^19.1.8",
-    "eslint": "^9",
-    "eslint-config-next": "15.5.2",
-    "tailwindcss": "^4",
-    "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "concurrently": "^8.0.0",
+    "eslint": "^8.0.0",
+    "prettier": "^3.0.0",
+    "typedoc": "^0.25.0",
+    "typescript": "^5.0.0"
+  },
+  "workspaces": [
+    "backend/*",
+    "frontend/*",
+    "shared/*"
+  ],
+  "config": {
+    "project": {
+      "name": "NEXUS Aviation MRO Software",
+      "version": "1.0.0",
+      "description": "Unified workspace platform for aviation MRO organizations",
+      "marketSize": "$18.5B by 2034",
+      "targetCustomers": "3,250+ MRO organizations globally",
+      "architecture": "Microservices, Cloud-native, Multi-tenant SaaS",
+      "compliance": "Multi-jurisdiction (FAA, EASA, TCCA, CASA, etc.)"
+    },
+    "phases": {
+      "phase1": {
+        "duration": "Months 1-6",
+        "investment": "$3.0-4.2M",
+        "team": "8-12 FTE",
+        "target": "MVP + Beta Customers"
+      },
+      "phase2": {
+        "duration": "Months 7-12",
+        "investment": "$4.8-6.7M",
+        "team": "20-25 FTE",
+        "target": "Market Entry + Growth"
+      },
+      "phase3": {
+        "duration": "Months 13-18",
+        "investment": "$6.0-8.5M",
+        "team": "35-45 FTE",
+        "target": "Market Leadership"
+      }
+    },
+    "technology": {
+      "backend": {
+        "runtime": "TypeScript/Node.js 18 LTS",
+        "framework": "NestJS",
+        "architecture": "Microservices",
+        "database": "PostgreSQL 14, Redis 7, Elasticsearch 8"
+      },
+      "frontend": {
+        "framework": "React 18 + TypeScript",
+        "state": "Redux Toolkit + RTK Query",
+        "ui": "Material-UI + Custom Components",
+        "mobile": "React Native (iOS + Android)"
+      },
+      "infrastructure": {
+        "cloud": "AWS/Azure/GCP (multi-region)",
+        "containerization": "Docker + Kubernetes",
+        "monitoring": "Prometheus + Grafana + ELK Stack",
+        "ci_cd": "GitHub Actions"
+      }
+    },
+    "features": {
+      "mro": [
+        "Three-tier work order system",
+        "Digital work cards with offline sync",
+        "Engineering technical authority system",
+        "24/7 AOG response center",
+        "Quality management integration"
+      ],
+      "hr": [
+        "Complete employee lifecycle",
+        "License and certification tracking",
+        "Performance management",
+        "Training compliance",
+        "Workforce analytics"
+      ],
+      "unified": [
+        "Single workspace for all employees",
+        "Mobile-first design",
+        "AI-assisted decision support",
+        "Multi-jurisdiction compliance",
+        "Blockchain audit trails"
+      ]
+    },
+    "compliance": {
+      "aviation": [
+        "FAA Part 145, 43, 65",
+        "EASA Part 145, M, 66",
+        "TCCA CAR 573",
+        "CASA Part 145",
+        "UK CAA requirements"
+      ],
+      "employment": [
+        "Multi-country employment compliance",
+        "GDPR, CCPA, PIPEDA",
+        "ITAR/EAR export control",
+        "SOC 2, ISO 27001 security"
+      ]
+    },
+    "metrics": {
+      "business": {
+        "year5_arr": "$85M",
+        "customers": "500+",
+        "arpu": "$170K",
+        "ltv_cac": "17:1",
+        "net_revenue_retention": "135%"
+      },
+      "technical": {
+        "uptime": "99.9%",
+        "api_response": "<200ms",
+        "mobile_performance": "<3s cold start",
+        "security": "Zero breaches"
+      }
+    }
   }
 }

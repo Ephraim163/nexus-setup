@@ -1,102 +1,125 @@
-# 🚁 CloudHangar Nexus - Aviation Compliance Platform
+# NEXUS Aviation MRO Software
 
-A comprehensive, compliance-first aviation maintenance platform built with **Next.js 15** and **Supabase**.
+[![NEXUS Logo](https://img.shields.io/badge/NEXUS-Aviation%20MRO-blue?style=for-the-badge&logo=airplane)](https://nexus-aviation.com)
+[![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](https://github.com/nexus-aviation/nexus-mro-platform)
+[![License](https://img.shields.io/badge/license-UNLICENSED-red.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/typescript-5.0.0-blue.svg)](https://www.typescriptlang.org/)
 
-## 🎯 What We're Building
+## 🚀 Project Overview
 
-**CloudHangar Nexus** is a modern, scalable aviation compliance platform designed for MROs (Maintenance, Repair & Overhaul companies) and airlines that need to manage complex workflows while guaranteeing regulatory compliance.
+**NEXUS** is the world's first unified workspace platform for aviation MRO organizations, combining aircraft maintenance operations with complete workforce management in a single, globally compliant system.
 
-### 🌟 Why This Matters
+### 🎯 Vision
+Transform fragmented MRO environments into unified operating systems that empower every employee - from apprentice technicians to senior executives - with the tools, information, and connectivity needed to deliver safe, compliant, and efficient aviation maintenance.
 
-**CloudHangar** delivers a single compliance-first platform so every daily action (work order, tool checkout, supplier task, HR record) automatically generates compliant records regulators can accept.
+### 📊 Market Opportunity
+- **Combined Market Size:** $18.5 billion by 2034 (MRO Software + Aviation HR)
+- **Target Customers:** 3,250+ MRO organizations globally
+- **Growth Rate:** 8-10% CAGR
+- **Problem:** Fragmented systems, compliance complexity, workforce disconnect
 
-**This matters because:**
+### 🏆 Unique Value Proposition
 
-- **Customers (MROs/Airlines)**: Reduce risk of audit failure, lost tools, expired training, or incomplete records
-- **Regulators**: Get live, immutable compliance dashboards (instead of piles of scanned PDFs)
-- **Company**: Creates defensible IP in aviation compliance software, with recurring SaaS revenue
+| Key Differentiator | Description | Market Impact |
+|-------------------|-------------|---------------|
+| **Unified Workspace** | 100% workforce coverage (aviation + non-aviation) | Eliminates 5-10 separate systems |
+| **Complete Compliance** | Multi-jurisdiction (FAA, EASA, TCCA, CASA, etc.) | Reduces compliance overhead by 60% |
+| **Human-Centered AI** | AI assists, humans decide | 40% efficiency gain, 100% safety maintained |
+| **Engineering Authority** | Centralized approved data management | <15 min response time, 100% reference accuracy |
+| **24/7 AOG Response** | Global parts network | 95% parts availability, <4 hour response |
+| **Blockchain Immutable** | Tamper-proof audit trails | 100% regulatory acceptance |
+| **Mobile-First Design** | Offline-capable apps | 25% faster task completion |
 
-### 🏗️ Company & Product
+## 🏗️ Architecture
 
-- **CloudHangar** - The company building aviation compliance solutions
-- **Nexus** - The flagship product platform
-- **12 Compliance Cores** - Built-in modules that guarantee compliance
+### Technology Stack
 
-### 🎯 Core Features
+**Backend:**
+- **Runtime:** TypeScript/Node.js 18 LTS
+- **Framework:** NestJS (enterprise features)
+- **Architecture:** Microservices
+- **Database:** PostgreSQL 14, Redis 7, Elasticsearch 8
+- **Message Systems:** Apache Kafka, RabbitMQ, Redis PubSub
 
-- **📋 Work Order Management** - Create, track, and manage maintenance work orders
-- **👥 HR & Competence Management** - Track employee competencies and training records
-- **🛠️ Tool Management** - Equipment tracking and calibration schedules
-- **📊 Safety Management (SMS)** - Incident reporting and audit trails
-- **📁 Document Control** - Secure file storage and version control
-- **🔒 Enterprise Security** - Row-level security and authentication
-- **⚡ High Performance** - Optimized database with proper indexing
-- **✈️ Aviation Compliance** - EASA, FAA, ICAO compliant from day one
+**Frontend:**
+- **Framework:** React 18 + TypeScript
+- **State Management:** Redux Toolkit + RTK Query
+- **UI Library:** Material-UI + Custom Components
+- **Mobile:** React Native (iOS + Android)
+- **Build:** Vite + SWC
 
-### 🏗️ System Architecture
+**Infrastructure:**
+- **Cloud:** AWS/Azure/GCP (multi-region)
+- **Containerization:** Docker + Kubernetes
+- **Service Mesh:** Istio
+- **Monitoring:** Prometheus + Grafana + ELK Stack
+- **CI/CD:** GitHub Actions
+
+### System Architecture
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Next.js 15    │    │    Supabase     │    │   PostgreSQL    │
-│   Frontend      │◄──►│   Backend       │◄──►│   Database      │
-│                 │    │                 │    │                 │
-│ • React 19      │    │ • Auth          │    │ • 35+ Tables    │
-│ • TypeScript    │    │ • RLS Policies  │    │ • RLS Enabled   │
-│ • Tailwind CSS  │    │ • Real-time     │    │ • Optimized     │
-│ • App Router    │    │ • API Gateway   │    │ • Indexed       │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
+NEXUS TECHNICAL ARCHITECTURE
+=============================
+┌─────────────────────────────────────────────────────┐
+│                PRESENTATION LAYER                    │
+├─────────────────────────────────────────────────────┤
+│  Web Apps  │  Mobile Apps  │  APIs  │  Portals      │
+│  React     │  React Native │  REST  │  Customer     │
+│  TypeScript│  Flutter      │  GraphQL│  Vendor       │
+└─────────────┬───────────────────────────────────────┘
+              │
+┌─────────────▼───────────────────────────────────────┐
+│                 API GATEWAY                         │
+├─────────────────────────────────────────────────────┤
+│  Kong/NGINX  │  Authentication  │  Rate Limiting   │
+│  Load Balance│  Authorization   │  API Versioning  │
+└─────────────┬───────────────────────────────────────┘
+              │
+┌─────────────▼───────────────────────────────────────┐
+│              MICROSERVICES LAYER                    │
+├─────────────────────────────────────────────────────┤
+│ Work Order │ Engineering │ Logistics │ Quality      │
+│ Service    │ Service     │ Service   │ Service      │
+│            │             │           │              │
+│ HR Service │ Auth Service│ Notification│ Analytics  │
+│ (Complete) │ (Identity)  │ Service   │ Service      │
+└─────────────┬───────────────────────────────────────┘
+              │
+┌─────────────▼───────────────────────────────────────┐
+│               MESSAGE & EVENT LAYER                 │
+├─────────────────────────────────────────────────────┤
+│ Apache Kafka │ RabbitMQ    │ Redis PubSub          │
+│ (Events)     │ (Tasks)     │ (Real-time)           │
+└─────────────┬───────────────────────────────────────┘
+              │
+┌─────────────▼───────────────────────────────────────┐
+│                  DATA LAYER                         │
+├─────────────────────────────────────────────────────┤
+│ PostgreSQL  │ Redis      │ Elasticsearch│ MongoDB  │
+│ (Primary)   │ (Cache)    │ (Search)     │ (Docs)   │
+│             │            │              │          │
+│ InfluxDB    │ S3/Blob    │ Blockchain   │ Neo4j    │
+│ (Metrics)   │ (Files)    │ (Audit)      │ (Graph)  │
+└─────────────────────────────────────────────────────┘
 ```
 
-## 🛠️ Tech Stack
-
-### Frontend
-- **Next.js 15** - React framework with App Router
-- **React 19** - Latest React with concurrent features
-- **TypeScript** - Type-safe development
-- **Tailwind CSS** - Utility-first CSS framework
-
-### Backend
-- **Supabase** - Open-source Firebase alternative
-- **PostgreSQL** - Enterprise-grade database
-- **Row Level Security (RLS)** - Data access control
-- **Real-time subscriptions** - Live updates
-
-### Security
-- **Authentication** - Supabase Auth with JWT
-- **Authorization** - RLS policies for data access
-- **Encryption** - SSL/TLS for all connections
-- **Audit Logging** - Complete activity tracking
-
-## 📊 Database Schema
-
-### Core Tables
-- **`work_orders`** - Maintenance work order data
-- **`staff`** - Employee information and competencies
-- **`tools`** - Equipment and tools with calibration tracking
-- **`tasks`** - Individual maintenance tasks
-- **`licenses`** - Staff certifications and qualifications
-- **`calibrations`** - Tool calibration records
-
-### Supporting Tables
-- **`documents`** - File management and version control
-- **`audit_logs`** - System audit trail for compliance
-- **`safety_reports`** - Safety incidents and SMS records
-- **`training_records`** - Staff training history
-- **`part_movements`** - Inventory tracking and logistics
-
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-- Supabase account
+
+- **Node.js:** >= 18.0.0
+- **npm:** >= 8.0.0
+- **Docker:** >= 20.0.0
+- **Docker Compose:** >= 2.0.0
+- **Kubernetes:** >= 1.27.0 (for production)
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone <your-repo-url>
-   cd nexus-setup
+   git clone https://github.com/nexus-aviation/nexus-mro-platform.git
+   cd nexus-mro-platform
    ```
 
 2. **Install dependencies**
@@ -106,209 +129,296 @@ A comprehensive, compliance-first aviation maintenance platform built with **Nex
 
 3. **Set up environment variables**
    ```bash
-   cp .env.example .env.local
-   # Add your Supabase credentials
+   cp .env.example .env
+   # Edit .env with your configuration
    ```
 
-4. **Start development server**
+4. **Start development environment**
    ```bash
+   # Start all services
    npm run dev
+   
+   # Or start individual services
+   npm run dev:backend
+   npm run dev:frontend
    ```
 
-5. **Open your browser**
-   ```
-   http://localhost:3000
-   ```
+5. **Access the application**
+   - **Web App:** http://localhost:3000
+   - **API:** http://localhost:3001
+   - **Admin Portal:** http://localhost:3002
 
-## 🔧 Environment Variables
+### Docker Setup
 
-Create a `.env.local` file with:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-## 🗄️ Database Setup
-
-### 1. Create Supabase Project
-- Go to [supabase.com](https://supabase.com)
-- Create new project
-- Note your project URL and anon key
-
-### 2. Run Database Scripts
-Execute these scripts in your Supabase SQL Editor:
-
-1. **Enable RLS** - `enable_rls_only.sql`
-2. **Add RLS Policies** - `add_missing_rls_policies.sql`
-3. **Optimize Performance** - `fix_performance_suggestions.sql`
-
-### 3. Verify Setup
-- Check Security Advisor: 0 errors, 0 warnings
-- Check Performance Advisor: 0 warnings, 0 suggestions
-
-## 🔒 Security Features
-
-### Row Level Security (RLS)
-- **All tables** have RLS enabled
-- **Organization-based** access control
-- **User-specific** data isolation
-- **Audit logging** for compliance
-
-### Authentication
-- **JWT-based** authentication
-- **Session management** with Supabase
-- **Password security** with leaked password protection
-- **Multi-factor authentication** ready
-
-## ⚡ Performance Features
-
-### Database Optimization
-- **All foreign keys indexed** for fast JOINs
-- **RLS policies optimized** for minimal overhead
-- **Query performance** monitoring
-- **Connection pooling** for high concurrency
-
-### Frontend Optimization
-- **Next.js 15** with Turbopack
-- **React 19** concurrent features
-- **Code splitting** and lazy loading
-- **Optimized builds** for production
-
-## 📱 User Interface
-
-### Workspaces (User Experience)
-- **Maintenance Bay** - Work order management
-- **Quality Office** - Compliance and audits
-- **Tool Crib** - Equipment tracking
-- **HR Desk** - Staff and training
-- **Regulator Dashboard** - Live compliance monitoring
-
-### Navigation
-- **Home** - Dashboard and overview
-- **Work Orders** - Create and manage maintenance orders
-- **Staff** - Employee management and competencies
-- **Tools** - Equipment tracking and calibration
-- **Documents** - File management and compliance
-
-### Authentication
-- **Sign In** - User authentication
-- **Sign Out** - Secure session termination
-- **User Profile** - Account management
-
-## 🚀 Deployment
-
-### Production Build
 ```bash
-npm run build
-npm start
+# Build and start all services
+npm run docker:build
+npm run docker:up
+
+# Stop services
+npm run docker:down
 ```
 
-### Environment Setup
-- Set production environment variables
-- Configure Supabase production project
-- Set up monitoring and logging
+### Kubernetes Deployment
 
-### Scaling
-- **Supabase** handles database scaling
-- **Next.js** supports horizontal scaling
-- **CDN** for static assets
-- **Load balancing** ready
+```bash
+# Deploy to Kubernetes
+npm run k8s:deploy
+
+# Remove deployment
+npm run k8s:delete
+```
+
+## 📁 Project Structure
+
+```
+nexus-aviation-mro/
+├── 📁 docs/                          # Project Documentation
+│   ├── 📁 master-documentation/      # Complete project knowledge base
+│   ├── 📁 technical-specs/           # Technical specifications
+│   ├── 📁 compliance/                 # Regulatory compliance documentation
+│   ├── 📁 api/                       # API documentation
+│   └── 📁 user-guides/               # User documentation
+│
+├── 📁 backend/                       # Backend Services
+│   ├── 📁 services/                   # Microservices
+│   │   ├── 📁 work-order-service/     # Work order management
+│   │   ├── 📁 engineering-service/    # Engineering authority system
+│   │   ├── 📁 logistics-service/      # Logistics and AOG response
+│   │   ├── 📁 hr-service/             # Complete HR management
+│   │   ├── 📁 quality-service/        # Quality management
+│   │   ├── 📁 auth-service/           # Authentication & authorization
+│   │   ├── 📁 notification-service/   # Real-time notifications
+│   │   └── 📁 analytics-service/      # Business intelligence
+│   ├── 📁 shared/                     # Shared libraries
+│   ├── 📁 infrastructure/             # Infrastructure configuration
+│   └── 📁 tests/                      # Backend tests
+│
+├── 📁 frontend/                      # Frontend Applications
+│   ├── 📁 web-app/                    # Main web application
+│   ├── 📁 mobile-apps/                # Mobile applications
+│   │   ├── 📁 technician-mobile/      # Technician mobile app
+│   │   ├── 📁 warehouse-mobile/        # Warehouse mobile app
+│   │   ├── 📁 engineering-mobile/      # Engineering mobile app
+│   │   ├── 📁 manager-mobile/          # Manager mobile app
+│   │   └── 📁 employee-mobile/        # Employee mobile app
+│   ├── 📁 customer-portal/            # Customer portal
+│   ├── 📁 vendor-portal/              # Vendor portal
+│   └── 📁 admin-portal/               # Admin portal
+│
+├── 📁 database/                      # Database Layer
+│   ├── 📁 migrations/                 # Database migrations
+│   ├── 📁 seeds/                      # Seed data
+│   ├── 📁 schemas/                    # Database schemas
+│   └── 📁 blockchain/                 # Blockchain audit trails
+│
+├── 📁 infrastructure/                # Infrastructure & DevOps
+│   ├── 📁 kubernetes/                 # Kubernetes manifests
+│   ├── 📁 terraform/                  # Infrastructure as code
+│   ├── 📁 docker/                     # Docker configurations
+│   ├── 📁 monitoring/                 # Monitoring & alerting
+│   └── 📁 ci-cd/                      # CI/CD pipelines
+│
+├── 📁 compliance/                    # Compliance Framework
+│   ├── 📁 aviation-regulations/       # Aviation regulatory compliance
+│   ├── 📁 employment-law/             # Employment law compliance
+│   ├── 📁 data-privacy/              # Data privacy compliance
+│   └── 📁 export-control/            # Export control compliance
+│
+├── 📁 integrations/                  # Third-party Integrations
+│   ├── 📁 erp-systems/                # ERP system connectors
+│   ├── 📁 hr-platforms/              # HR platform integrations
+│   ├── 📁 aviation-systems/          # Aviation system integrations
+│   └── 📁 payment-systems/           # Payment system integrations
+│
+├── 📁 ai-ml/                         # AI/ML Components
+│   ├── 📁 predictive-maintenance/     # Predictive maintenance models
+│   ├── 📁 resource-optimization/      # Resource optimization algorithms
+│   ├── 📁 quality-enhancement/        # Quality enhancement models
+│   └── 📁 decision-support/          # AI decision support framework
+│
+├── 📁 security/                      # Security Framework
+│   ├── 📁 authentication/             # Authentication systems
+│   ├── 📁 authorization/              # Authorization frameworks
+│   ├── 📁 encryption/                 # Encryption implementations
+│   └── 📁 audit/                      # Security audit tools
+│
+├── 📁 testing/                       # Testing Framework
+│   ├── 📁 unit-tests/                 # Unit tests
+│   ├── 📁 integration-tests/          # Integration tests
+│   ├── 📁 e2e-tests/                  # End-to-end tests
+│   ├── 📁 performance-tests/          # Performance tests
+│   └── 📁 security-tests/             # Security tests
+│
+├── 📁 deployment/                    # Deployment Configurations
+│   ├── 📁 production/                 # Production deployment
+│   ├── 📁 staging/                   # Staging deployment
+│   ├── 📁 development/                # Development deployment
+│   └── 📁 disaster-recovery/          # Disaster recovery setup
+│
+└── 📁 tools/                         # Development Tools
+    ├── 📁 scripts/                    # Utility scripts
+    ├── 📁 generators/                 # Code generators
+    └── 📁 templates/                  # Project templates
+```
+
+## 🎯 Core Features
+
+### MRO Operations
+- **Three-tier work order system** (CWO, AWO, COR)
+- **Digital work cards** with offline sync
+- **Engineering technical authority system**
+- **24/7 AOG response center**
+- **Quality management integration**
+
+### HR Management
+- **Complete employee lifecycle**
+- **License and certification tracking**
+- **Performance management**
+- **Training compliance**
+- **Workforce analytics**
+
+### Unified Platform
+- **Single workspace** for all employees
+- **Mobile-first design**
+- **AI-assisted decision support**
+- **Multi-jurisdiction compliance**
+- **Blockchain audit trails**
+
+## 🔒 Compliance Framework
+
+### Aviation Regulations
+- **FAA:** Part 145, 43, 65
+- **EASA:** Part 145, M, 66
+- **TCCA:** CAR 573
+- **CASA:** Part 145
+- **UK CAA:** Aviation Safety Regulation 2023
+
+### Employment Law
+- **Multi-country employment compliance**
+- **GDPR, CCPA, PIPEDA**
+- **ITAR/EAR export control**
+- **SOC 2, ISO 27001 security**
+
+## 📈 Success Metrics
+
+### Business Metrics
+- **Year 5 ARR:** $85M
+- **Customers:** 500+
+- **ARPU:** $170K
+- **LTV/CAC:** 17:1
+- **Net Revenue Retention:** 135%
+
+### Technical Metrics
+- **System Uptime:** 99.9%
+- **API Response Time:** <200ms
+- **Mobile Performance:** <3s cold start
+- **Security:** Zero breaches
+
+## 💰 Investment Requirements
+
+### Funding Rounds
+- **Seed:** $3M (Month 0)
+- **Series A:** $8M (Month 6)
+- **Series B:** $20M (Month 18)
+- **Series C:** $40M (Month 36)
+- **Exit:** $750M+ (Year 5)
+
+### Use of Funds
+- **Product Development:** 40%
+- **Sales & Marketing:** 35%
+- **Operations:** 15%
+- **Infrastructure:** 10%
+
+## 🚀 Implementation Phases
+
+### Phase 1: Foundation (Months 1-6)
+- **Investment:** $3.0-4.2M
+- **Team:** 8-12 FTE
+- **Target:** MVP + Beta Customers
+- **Features:** Core MRO operations, Basic HR management
+
+### Phase 2: Expansion (Months 7-12)
+- **Investment:** $4.8-6.7M
+- **Team:** 20-25 FTE
+- **Target:** Market Entry + Growth
+- **Features:** Advanced features, Multi-jurisdiction compliance
+
+### Phase 3: Scale (Months 13-18)
+- **Investment:** $6.0-8.5M
+- **Team:** 35-45 FTE
+- **Target:** Market Leadership
+- **Features:** Global platform, AI/ML integration
 
 ## 🧪 Testing
 
-### Development Testing
-- **Local development** with hot reload
-- **Supabase local** for offline development
-- **TypeScript** for compile-time checks
-- **ESLint** for code quality
+```bash
+# Run all tests
+npm run test
 
-### Production Testing
-- **Security scans** with Supabase Advisor
-- **Performance testing** with database linter
-- **Load testing** for scalability
-- **Security audits** for compliance
+# Run backend tests
+npm run test:backend
 
-## 📈 Roadmap
+# Run frontend tests
+npm run test:frontend
 
-### Phase 1: Core Features ✅
-- [x] Authentication system
-- [x] Work order management
-- [x] Staff management
-- [x] Tool tracking
-- [x] Security implementation
-
-### Phase 2: Advanced Features 🚧
-- [ ] Real-time notifications
-- [ ] Mobile app
-- [ ] Advanced reporting
-- [ ] API integrations
-- [ ] Workflow automation
-
-### Phase 3: Enterprise Features 📋
-- [ ] Multi-tenant support
-- [ ] Advanced analytics
-- [ ] Custom workflows
-- [ ] Third-party integrations
-- [ ] Compliance reporting
-
-## 🤝 Contributing
-
-### Development Guidelines
-- **TypeScript** for all new code
-- **ESLint** rules must pass
-- **Component-based** architecture
-- **Security-first** approach
-
-### Code Review Process
-- **Security review** for all changes
-- **Performance testing** for database changes
-- **UI/UX review** for frontend changes
-- **Documentation updates** required
+# Run specific test suites
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+npm run test:performance
+npm run test:security
+```
 
 ## 📚 Documentation
 
-### Technical Docs
-- **API Reference** - Supabase API endpoints
-- **Database Schema** - Table structures and relationships
-- **Security Policies** - RLS implementation details
-- **Performance Guide** - Optimization strategies
+- **[Master Documentation](docs/master-documentation/NEXUS_MASTER_DOCUMENTATION.md)** - Complete project knowledge base
+- **[Technical Architecture](docs/technical-specs/TECHNICAL_ARCHITECTURE.md)** - Technical specifications
+- **[API Documentation](docs/api/)** - API reference and guides
+- **[User Guides](docs/user-guides/)** - End-user documentation
+- **[Compliance Framework](docs/compliance/)** - Regulatory compliance documentation
 
-### User Guides
-- **Getting Started** - First-time setup
-- **User Manual** - Feature documentation
-- **Admin Guide** - System administration
-- **Troubleshooting** - Common issues and solutions
+## 🤝 Contributing
 
-## 🆘 Support
+We welcome contributions from the aviation MRO community! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
 
-### Getting Help
-- **Documentation** - Comprehensive guides
-- **GitHub Issues** - Bug reports and feature requests
-- **Community** - Developer discussions
-- **Enterprise Support** - Business customers
+### Development Setup
 
-### Common Issues
-- **Authentication errors** - Check environment variables
-- **Database connection** - Verify Supabase credentials
-- **Performance issues** - Run database optimization scripts
-- **Security warnings** - Check Security Advisor
+1. **Fork the repository**
+2. **Create a feature branch**
+3. **Make your changes**
+4. **Run tests**
+5. **Submit a pull request**
+
+### Code Standards
+
+- **TypeScript:** Strict mode enabled
+- **ESLint:** Airbnb configuration
+- **Prettier:** Code formatting
+- **Tests:** 90%+ coverage required
+- **Documentation:** JSDoc comments required
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is proprietary and confidential. All rights reserved by NEXUS Aviation MRO Software.
+
+## 📞 Contact
+
+- **Project Lead:** [Confidential]
+- **Technical Contact:** [Confidential]
+- **Business Development:** [Confidential]
+- **Website:** https://nexus-aviation.com
+- **Email:** info@nexus-aviation.com
 
 ## 🙏 Acknowledgments
 
-- **Supabase** team for the amazing backend platform
-- **Next.js** team for the React framework
-- **Vercel** for hosting and deployment tools
-- **Open source community** for contributions
+- Aviation MRO industry experts and consultants
+- Regulatory authorities (FAA, EASA, TCCA, CASA, UK CAA)
+- Open source community contributors
+- Beta customers and partners
 
 ---
 
-**Built with ❤️ using Next.js 15 and Supabase**
+**NEXUS Aviation MRO Software** - *"More than software - it's the unified operating system that will power the next generation of aviation MRO organizations worldwide."*
 
-**CloudHangar Nexus - Audit-proof from day one** 🚁✨
-
-**Mission: Deliver a Workspace for Aviation Teams that guarantees compliance** 🎯
+[![NEXUS](https://img.shields.io/badge/NEXUS-Aviation%20MRO%20Software-blue?style=for-the-badge&logo=airplane)](https://nexus-aviation.com)
