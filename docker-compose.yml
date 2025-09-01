@@ -1,0 +1,460 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: nexus-postgres
+    environment:
+      POSTGRES_DB: nexus_mro
+      POSTGRES_USER: nexus_user
+      POSTGRES_PASSWORD: nexus_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus_user -d nexus_mro"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nexus-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: nexus-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Apache Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: nexus-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - nexus-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: nexus-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    networks:
+      - nexus-network
+
+  # RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: nexus-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: nexus_user
+      RABBITMQ_DEFAULT_PASS: nexus_password
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # InfluxDB (Time-series database)
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: nexus-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: nexus_admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: nexus_password
+      DOCKER_INFLUXDB_INIT_ORG: nexus_org
+      DOCKER_INFLUXDB_INIT_BUCKET: nexus_metrics
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: nexus_admin_token
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MongoDB (Document storage)
+  mongodb:
+    image: mongo:7.0
+    container_name: nexus-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: nexus_admin
+      MONGO_INITDB_ROOT_PASSWORD: nexus_password
+      MONGO_INITDB_DATABASE: nexus_docs
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Neo4j (Graph database)
+  neo4j:
+    image: neo4j:5.15
+    container_name: nexus-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/nexus_password
+      NEO4J_PLUGINS: '["apoc"]'
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+      - neo4j_import:/var/lib/neo4j/import
+      - neo4j_plugins:/plugins
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "nexus_password", "RETURN 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Hyperledger Fabric (Blockchain)
+  fabric-ca:
+    image: hyperledger/fabric-ca:1.5.7
+    container_name: nexus-fabric-ca
+    ports:
+      - "7054:7054"
+    environment:
+      FABRIC_CA_HOME: /etc/hyperledger/fabric-ca-server
+      FABRIC_CA_SERVER_CA_NAME: nexus-ca
+      FABRIC_CA_SERVER_TLS_ENABLED: "false"
+    volumes:
+      - fabric_ca_data:/etc/hyperledger/fabric-ca-server
+    networks:
+      - nexus-network
+    command: sh -c 'fabric-ca-server start -b admin:adminpw -d'
+
+  # Backend API Gateway
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.gateway
+    container_name: nexus-api-gateway
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexus_user:nexus_password@postgres:5432/nexus_mro
+      REDIS_URL: redis://redis:6379
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      KAFKA_BROKERS: kafka:9092
+      RABBITMQ_URL: amqp://nexus_user:nexus_password@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nexus-network
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  # Work Order Service
+  work-order-service:
+    build:
+      context: ./backend/services/work-order-service
+      dockerfile: Dockerfile
+    container_name: nexus-work-order-service
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexus_user:nexus_password@postgres:5432/nexus_mro
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - nexus-network
+    volumes:
+      - ./backend/services/work-order-service:/app
+      - /app/node_modules
+
+  # Engineering Service
+  engineering-service:
+    build:
+      context: ./backend/services/engineering-service
+      dockerfile: Dockerfile
+    container_name: nexus-engineering-service
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexus_user:nexus_password@postgres:5432/nexus_mro
+      REDIS_URL: redis://redis:6379
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - nexus-network
+    volumes:
+      - ./backend/services/engineering-service:/app
+      - /app/node_modules
+
+  # HR Service
+  hr-service:
+    build:
+      context: ./backend/services/hr-service
+      dockerfile: Dockerfile
+    container_name: nexus-hr-service
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexus_user:nexus_password@postgres:5432/nexus_mro
+      REDIS_URL: redis://redis:6379
+      MONGODB_URL: mongodb://nexus_admin:nexus_password@mongodb:27017/nexus_docs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - nexus-network
+    volumes:
+      - ./backend/services/hr-service:/app
+      - /app/node_modules
+
+  # Frontend Web App
+  web-app:
+    build:
+      context: ./frontend/web-app
+      dockerfile: Dockerfile
+    container_name: nexus-web-app
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      REACT_APP_API_URL: http://localhost:3001
+      REACT_APP_WS_URL: ws://localhost:3001
+    depends_on:
+      - api-gateway
+    networks:
+      - nexus-network
+    volumes:
+      - ./frontend/web-app:/app
+      - /app/node_modules
+
+  # Admin Portal
+  admin-portal:
+    build:
+      context: ./frontend/admin-portal
+      dockerfile: Dockerfile
+    container_name: nexus-admin-portal
+    ports:
+      - "3002:3000"
+    environment:
+      NODE_ENV: development
+      REACT_APP_API_URL: http://localhost:3001
+    depends_on:
+      - api-gateway
+    networks:
+      - nexus-network
+    volumes:
+      - ./frontend/admin-portal:/app
+      - /app/node_modules
+
+  # Customer Portal
+  customer-portal:
+    build:
+      context: ./frontend/customer-portal
+      dockerfile: Dockerfile
+    container_name: nexus-customer-portal
+    ports:
+      - "3003:3000"
+    environment:
+      NODE_ENV: development
+      REACT_APP_API_URL: http://localhost:3001
+    depends_on:
+      - api-gateway
+    networks:
+      - nexus-network
+    volumes:
+      - ./frontend/customer-portal:/app
+      - /app/node_modules
+
+  # Monitoring Stack
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: nexus-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - nexus-network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: nexus-grafana
+    ports:
+      - "3004:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: nexus_password
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./infrastructure/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - nexus-network
+    depends_on:
+      - prometheus
+
+  # Logging Stack
+  elasticsearch-logs:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: nexus-elasticsearch-logs
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9201:9200"
+    volumes:
+      - elasticsearch_logs_data:/usr/share/elasticsearch/data
+    networks:
+      - nexus-network
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: nexus-logstash
+    volumes:
+      - ./infrastructure/monitoring/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml
+      - ./infrastructure/monitoring/logstash/pipeline:/usr/share/logstash/pipeline
+    networks:
+      - nexus-network
+    depends_on:
+      - elasticsearch-logs
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: nexus-kibana
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch-logs:9200
+    networks:
+      - nexus-network
+    depends_on:
+      - elasticsearch-logs
+
+  # Jaeger (Distributed Tracing)
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: nexus-jaeger
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+    environment:
+      COLLECTOR_OTLP_ENABLED: true
+    networks:
+      - nexus-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  elasticsearch_data:
+  elasticsearch_logs_data:
+  rabbitmq_data:
+  influxdb_data:
+  mongodb_data:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_import:
+  neo4j_plugins:
+  fabric_ca_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  nexus-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
